@@ -128,9 +128,7 @@ class _SkillTile extends StatelessWidget {
                     size: 9,
                     weight: FontWeight.w500,
                     letterSpacing: 0.15 * 9,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.black
-                        : Colors.white,
+                    color: palette.onAccent,
                   ),
                 ),
               ),

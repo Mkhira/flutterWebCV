@@ -69,8 +69,8 @@ void main() {
       await tester.enterText(find.byType(TextField), 'admin123');
       await tester.tap(find.widgetWithText(FilledButton, 'Enter'));
       await tester.pump(const Duration(milliseconds: 300));
-      // Once we leave the public page the marquee disposes, so pumpAndSettle
-      // is safe again.
+      // Once we leave the public page its perpetual tickers dispose, so
+      // pumpAndSettle is safe again.
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();

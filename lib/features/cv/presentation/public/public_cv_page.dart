@@ -13,7 +13,6 @@ import 'widgets/cta_section.dart';
 import 'widgets/edit_fab.dart';
 import 'widgets/experience_section.dart';
 import 'widgets/hero_section.dart';
-import 'widgets/marquee_strip.dart';
 import 'widgets/mesh_background.dart';
 import 'widgets/projects_section.dart';
 import 'widgets/public_footer.dart';
@@ -35,10 +34,17 @@ class _PublicCvPageState extends State<PublicCvPage> {
     final cv = context.read<CvCubit>().state;
     try {
       await shareCvDocx(cv);
-    } catch (e) {
+    } catch (e, stack) {
+      // Surface a clean, actionable message to the user; keep the raw exception
+      // in the debug log so we can still triage failures from a bug report.
+      debugPrint('DOCX export failed: $e\n$stack');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('DOCX export failed: $e')),
+        const SnackBar(
+          content: Text(
+            "Couldn't generate the DOCX. Try again, or export JSON from the dashboard.",
+          ),
+        ),
       );
     }
   }
@@ -71,7 +77,6 @@ class _PublicCvPageState extends State<PublicCvPage> {
                         onViewProjects: () =>
                             _anchors.scrollTo(_anchors.projects),
                       ),
-                      const MarqueeStrip(),
                       AboutSection(cv: cv, anchorKey: _anchors.about),
                       ExperienceSection(cv: cv, anchorKey: _anchors.work),
                       SkillsSection(cv: cv, anchorKey: _anchors.stack),
@@ -92,7 +97,14 @@ class _PublicCvPageState extends State<PublicCvPage> {
           Positioned(
             right: 0,
             bottom: 0,
-            child: EditFab(onPressed: _onEdit),
+            // SafeArea keeps the FAB clear of the iPhone home-indicator gesture
+            // zone and any Android system-nav inset. `minimum` enforces the
+            // existing 20 px inset from EditFab's own padding when the device
+            // reports no safe-area inset (web / desktop).
+            child: SafeArea(
+              minimum: EdgeInsets.zero,
+              child: EditFab(onPressed: _onEdit),
+            ),
           ),
         ],
       ),

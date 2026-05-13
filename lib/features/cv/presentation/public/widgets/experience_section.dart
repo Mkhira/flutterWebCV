@@ -71,7 +71,7 @@ class ExperienceSection extends StatelessWidget {
   }
 }
 
-class _ExperienceCard extends StatelessWidget {
+class _ExperienceCard extends StatefulWidget {
   const _ExperienceCard({
     required this.item,
     required this.index,
@@ -81,6 +81,17 @@ class _ExperienceCard extends StatelessWidget {
   final ExperienceItem item;
   final int index;
   final int total;
+
+  @override
+  State<_ExperienceCard> createState() => _ExperienceCardState();
+}
+
+class _ExperienceCardState extends State<_ExperienceCard> {
+  bool _hovered = false;
+
+  ExperienceItem get item => widget.item;
+  int get index => widget.index;
+  int get total => widget.total;
 
   @override
   Widget build(BuildContext context) {
@@ -96,21 +107,24 @@ class _ExperienceCard extends StatelessWidget {
             ? const EdgeInsets.symmetric(horizontal: 28, vertical: 32)
             : const EdgeInsets.symmetric(horizontal: 56, vertical: 48);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.glass,
-        borderRadius: BorderRadius.circular(isTablet ? CvRadii.lg : CvRadii.xl),
-        border: Border.all(color: palette.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x26000000),
-            blurRadius: 40,
-            offset: Offset(0, 12),
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: palette.glass,
+          borderRadius:
+              BorderRadius.circular(isTablet ? CvRadii.lg : CvRadii.xl),
+          border: Border.all(
+            color: _hovered ? palette.borderHi : palette.border,
           ),
-        ],
-      ),
-      padding: pad,
-      child: Column(
+          // Flat at rest; brand-tinted lift on hover only.
+          boxShadow: _hovered ? palette.hoverAmbient : const <BoxShadow>[],
+        ),
+        padding: pad,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
@@ -136,14 +150,18 @@ class _ExperienceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
-          Text(
-            item.role,
-            style: CvText.sans(
-              context,
-              size: titleSize,
-              weight: FontWeight.w700,
-              letterSpacing: -0.03 * titleSize,
-            ).copyWith(height: 1.05),
+          Semantics(
+            header: true,
+            headingLevel: 3,
+            child: Text(
+              item.role,
+              style: CvText.sans(
+                context,
+                size: titleSize,
+                weight: FontWeight.w700,
+                letterSpacing: -0.03 * titleSize,
+              ).copyWith(height: 1.05),
+            ),
           ),
           const SizedBox(height: 12),
           _CardOrg(item: item, palette: palette),
@@ -161,6 +179,7 @@ class _ExperienceCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -180,13 +199,16 @@ class _CardTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(CvRadii.pill),
         border: Border.all(color: palette.accentTagBorder),
       ),
+      // accent2 instead of accent: in light theme accent on the 10% accent
+      // wash falls below WCAG AA (4.2:1); accent2 is the navy ink in light and
+      // a lighter mint in dark, both clearly above 4.5:1 on the tag surface.
       child: Text(
         label,
         style: CvText.mono(
           context,
           size: 10,
           letterSpacing: 0.2 * 10,
-          color: palette.accent,
+          color: palette.accent2,
         ),
       ),
     );

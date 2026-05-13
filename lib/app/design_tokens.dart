@@ -34,6 +34,10 @@ class CvPalette extends ThemeExtension<CvPalette> {
   final Color signalSoft;
   final Color signalBorder;
   final Color signalStrong;
+  // Text color for mono labels sitting on [signalSoft] surfaces. Dark theme
+  // reuses [signal] (warm coral on deep navy passes AA easily). Light theme
+  // uses a darker brick so AA-contrast is preserved on the very-light wash.
+  final Color signalInk;
 
   // Misc surfaces
   final Color navBg;
@@ -69,6 +73,7 @@ class CvPalette extends ThemeExtension<CvPalette> {
     required this.signalSoft,
     required this.signalBorder,
     required this.signalStrong,
+    required this.signalInk,
     required this.navBg,
     required this.modalOverlay,
     required this.pillBg,
@@ -92,7 +97,9 @@ class CvPalette extends ThemeExtension<CvPalette> {
     inkFaint: Color(0x75EAF6F9),
     accent: Color(0xFF2BD9C4),
     accent2: Color(0xFF6DE6D8),
-    accentGlow: Color(0x662BD9C4),
+    // 18% alpha. Tuned down from 40% → 25% → 18% across iterations; at this
+    // level the dark-theme hover lift reads as a hint, not a halo.
+    accentGlow: Color(0x2E2BD9C4),
     accentSoft: Color(0x242BD9C4),
     accentFaint: Color(0x142BD9C4),
     accentTagBg: Color(0x242BD9C4),
@@ -101,6 +108,7 @@ class CvPalette extends ThemeExtension<CvPalette> {
     signalSoft: Color(0x1FFFA570),
     signalBorder: Color(0x47FFA570),
     signalStrong: Color(0x66FFA570),
+    signalInk: Color(0xFFFFA570),
     navBg: Color(0xC70E2233),
     modalOverlay: Color(0x99000000),
     pillBg: Color(0x0FAEDDE4),
@@ -124,7 +132,8 @@ class CvPalette extends ThemeExtension<CvPalette> {
     inkFaint: Color(0x6B112D4E),
     accent: Color(0xFF3F72AF),
     accent2: Color(0xFF112D4E),
-    accentGlow: Color(0x473F72AF),
+    // 20% alpha (was 28%). Matches DESIGN.md spec for the hover-ambient token.
+    accentGlow: Color(0x333F72AF),
     accentSoft: Color(0x1A3F72AF),
     accentFaint: Color(0x0F3F72AF),
     accentTagBg: Color(0x1A3F72AF),
@@ -133,6 +142,9 @@ class CvPalette extends ThemeExtension<CvPalette> {
     signalSoft: Color(0x14C8401F),
     signalBorder: Color(0x38C8401F),
     signalStrong: Color(0x59C8401F),
+    // Darker brick variant of Sail-Burn Orange. Preserves the warm-temperature
+    // identity of the signal while reaching ~8:1 on signalSoft surfaces.
+    signalInk: Color(0xFF7A2710),
     navBg: Color(0xC7F9F7F7),
     modalOverlay: Color(0x73112D4E),
     pillBg: Color(0x0D112D4E),
@@ -166,6 +178,7 @@ class CvPalette extends ThemeExtension<CvPalette> {
     Color? signalSoft,
     Color? signalBorder,
     Color? signalStrong,
+    Color? signalInk,
     Color? navBg,
     Color? modalOverlay,
     Color? pillBg,
@@ -197,6 +210,7 @@ class CvPalette extends ThemeExtension<CvPalette> {
       signalSoft: signalSoft ?? this.signalSoft,
       signalBorder: signalBorder ?? this.signalBorder,
       signalStrong: signalStrong ?? this.signalStrong,
+      signalInk: signalInk ?? this.signalInk,
       navBg: navBg ?? this.navBg,
       modalOverlay: modalOverlay ?? this.modalOverlay,
       pillBg: pillBg ?? this.pillBg,
@@ -233,6 +247,7 @@ class CvPalette extends ThemeExtension<CvPalette> {
       signalSoft: Color.lerp(signalSoft, other.signalSoft, t)!,
       signalBorder: Color.lerp(signalBorder, other.signalBorder, t)!,
       signalStrong: Color.lerp(signalStrong, other.signalStrong, t)!,
+      signalInk: Color.lerp(signalInk, other.signalInk, t)!,
       navBg: Color.lerp(navBg, other.navBg, t)!,
       modalOverlay: Color.lerp(modalOverlay, other.modalOverlay, t)!,
       pillBg: Color.lerp(pillBg, other.pillBg, t)!,
@@ -267,4 +282,37 @@ class Breakpoints {
 extension CvPaletteContext on BuildContext {
   /// Convenient accessor for the current [CvPalette].
   CvPalette get palette => Theme.of(this).extension<CvPalette>()!;
+}
+
+extension CvPaletteOn on CvPalette {
+  /// Foreground color for any surface filled with [accent]. Always [bg] —
+  /// `#0E2233` in dark, `#F9F7F7` in light — so contrast passes WCAG AA and
+  /// nothing has to reach for `Colors.black` / `Colors.white`.
+  Color get onAccent => bg;
+
+  /// Foreground color for any surface filled with [ink]. Always [bg] for the
+  /// same reason as [onAccent].
+  Color get onInk => bg;
+
+  /// Brand-tinted hover lift used on tactile surfaces (experience cards,
+  /// project / publication links, primary CTAs). The system is flat at rest —
+  /// this shadow appears only on hover or focus. Black drop shadows are banned.
+  ///
+  /// Geometry: blur 24, offset (0, 6). Earlier values (32 / 12) extended below
+  /// the card too far and read as a halo on the larger experience surfaces,
+  /// especially against deep navy in dark theme. Smaller, closer, quieter.
+  List<BoxShadow> get hoverAmbient => [
+        BoxShadow(
+          color: accentGlow,
+          blurRadius: 24,
+          offset: const Offset(0, 6),
+        ),
+      ];
+}
+
+/// Honor the OS / browser `prefers-reduced-motion` signal. Forwarded by
+/// Flutter through [MediaQuery.disableAnimationsOf]; widgets should branch on
+/// this value to render static alternatives, not just shorter durations.
+extension CvMotionContext on BuildContext {
+  bool get reduceMotion => MediaQuery.disableAnimationsOf(this);
 }

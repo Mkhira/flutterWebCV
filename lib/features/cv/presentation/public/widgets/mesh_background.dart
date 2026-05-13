@@ -17,10 +17,33 @@ class MeshBackground extends StatefulWidget {
 
 class _MeshBackgroundState extends State<MeshBackground>
     with TickerProviderStateMixin {
-  late final _b1 = AnimationController(vsync: this, duration: const Duration(seconds: 22))..repeat();
-  late final _b2 = AnimationController(vsync: this, duration: const Duration(seconds: 26))..repeat();
-  late final _b3 = AnimationController(vsync: this, duration: const Duration(seconds: 28))..repeat();
-  late final _b4 = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
+  late final _b1 = AnimationController(vsync: this, duration: const Duration(seconds: 22));
+  late final _b2 = AnimationController(vsync: this, duration: const Duration(seconds: 26));
+  late final _b3 = AnimationController(vsync: this, duration: const Duration(seconds: 28));
+  late final _b4 = AnimationController(vsync: this, duration: const Duration(seconds: 24));
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      // Hold each blob at its mid-cycle pose so the page still has weather,
+      // just not motion. The Senior Quartermaster wouldn't move the sea, but
+      // wouldn't drain it either.
+      for (final c in [_b1, _b2, _b3, _b4]) {
+        c.stop();
+        c.value = 0.33;
+      }
+      _started = false;
+    } else if (!_started) {
+      _b1.repeat();
+      _b2.repeat();
+      _b3.repeat();
+      _b4.repeat();
+      _started = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -36,8 +59,12 @@ class _MeshBackgroundState extends State<MeshBackground>
     final palette = context.palette;
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
-    // [data-theme="light"] .mesh-blob { opacity: 0.4; filter: blur(140px); }
-    final blurSigma = isDark ? 60.0 : 70.0; // CSS blur radius / 2.
+    // CSS blur radius / 2 is the sigma equivalent. The HTML uses 120 / 140 px
+    // (sigma 60 / 70) for high-end machines; on web canvas-kit / mobile GPUs,
+    // sigmas above ~45 dominate the per-frame paint budget. At viewer distance
+    // 45 / 55 is visually indistinguishable from 60 / 70 once the layer is
+    // cached, and roughly proportionally cheaper to rasterize on first paint.
+    final blurSigma = isDark ? 45.0 : 55.0;
 
     return IgnorePointer(
       child: ClipRect(
@@ -172,6 +199,22 @@ class _Blob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Static blurred circle. Hoisted out of the per-frame builder so its
+    // painted output is stable; the inner RepaintBoundary lets Flutter cache
+    // the (expensive) blurred layer between frames instead of re-rasterizing
+    // on every tick.
+    final blurredCircle = RepaintBoundary(
+      child: ImageFiltered(
+        imageFilter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withValues(alpha: opacity),
+          ),
+        ),
+      ),
+    );
+
     return Positioned(
       left: left,
       right: right,
@@ -179,27 +222,26 @@ class _Blob extends StatelessWidget {
       bottom: bottom,
       width: size,
       height: size,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) {
-          final s = _sample(controller.value);
-          return Transform.translate(
-            offset: Offset(s.dx, s.dy),
-            child: Transform.scale(
-              scale: s.scale,
-              child: ImageFiltered(
-                imageFilter:
-                    ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color.withValues(alpha: opacity),
-                  ),
-                ),
+      // Outer RepaintBoundary isolates this blob's animation from its three
+      // siblings in the Stack — one blob ticking doesn't dirty the others.
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: controller,
+          // Pass the static blurredCircle via `child:` so AnimatedBuilder
+          // only rebuilds the Transform wrappers each frame; the blurred
+          // subtree itself is reused, not reconstructed.
+          child: blurredCircle,
+          builder: (context, child) {
+            final s = _sample(controller.value);
+            return Transform.translate(
+              offset: Offset(s.dx, s.dy),
+              child: Transform.scale(
+                scale: s.scale,
+                child: child,
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

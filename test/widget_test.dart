@@ -53,8 +53,10 @@ void main() {
     expect(find.text('ZAKATY'), findsWidgets);
     await dragUntil('Arabic'); // language
     expect(find.text('Arabic'), findsWidgets);
-    await dragUntil('Set in Inter Tight & Instrument Serif');
-    expect(find.text('Set in Inter Tight & Instrument Serif'), findsWidgets);
+    // Footer carries copyright + location after the clarify pass dropped the
+    // self-referential "Set in Inter Tight & Instrument Serif" credit.
+    await dragUntil('© 2026 Mohamed Khaled Khira');
+    expect(find.text('© 2026 Mohamed Khaled Khira'), findsWidgets);
   });
 
   testWidgets('Theme toggle in the nav flips the persisted value',
@@ -70,7 +72,8 @@ void main() {
 
     expect(prefs.getString('cv_theme'), isNull);
 
-    await tester.tap(find.byTooltip('Toggle theme'));
+    // Tooltip is now state-aware: on dark default it advertises the next action.
+    await tester.tap(find.byTooltip('Switch to light theme'));
     await tester.pump();
     expect(prefs.getString('cv_theme'), 'light');
   });

@@ -73,32 +73,19 @@ class SectionHeader extends StatelessWidget {
 
         // .section-title — clamp(40-80px) sans 700, -0.04em, line-height 1.
         // .section-title em — Instrument Serif italic 400, -0.02em, accent.
-        final titleSpan = Text.rich(
-          TextSpan(children: [
-            TextSpan(
-              text: title,
-              style: CvText.sans(
-                context,
-                size: titleSize,
-                weight: FontWeight.w700,
-                letterSpacing: -0.04 * titleSize,
-              ).copyWith(height: 1.0),
-            ),
-            TextSpan(
-              text: italicWord,
-              style: CvText.display(
-                context,
-                size: titleSize,
-                color: palette.accent,
-                weight: FontWeight.w400,
-              ).copyWith(
-                height: 1.0,
-                letterSpacing: -0.02 * titleSize,
-              ),
-            ),
-            if (trailing != null)
+        // Announced to screen readers as an H2 carrying the plain-text version
+        // so the document outline matches the visual hierarchy.
+        final titleSemanticLabel =
+            '$title$italicWord${trailing ?? ''}'.trim();
+        final titleSpan = Semantics(
+          header: true,
+          headingLevel: 2,
+          label: titleSemanticLabel,
+          excludeSemantics: true,
+          child: Text.rich(
+            TextSpan(children: [
               TextSpan(
-                text: trailing,
+                text: title,
                 style: CvText.sans(
                   context,
                   size: titleSize,
@@ -106,7 +93,30 @@ class SectionHeader extends StatelessWidget {
                   letterSpacing: -0.04 * titleSize,
                 ).copyWith(height: 1.0),
               ),
-          ]),
+              TextSpan(
+                text: italicWord,
+                style: CvText.display(
+                  context,
+                  size: titleSize,
+                  color: palette.accent,
+                  weight: FontWeight.w400,
+                ).copyWith(
+                  height: 1.0,
+                  letterSpacing: -0.02 * titleSize,
+                ),
+              ),
+              if (trailing != null)
+                TextSpan(
+                  text: trailing,
+                  style: CvText.sans(
+                    context,
+                    size: titleSize,
+                    weight: FontWeight.w700,
+                    letterSpacing: -0.04 * titleSize,
+                  ).copyWith(height: 1.0),
+                ),
+            ]),
+          ),
         );
 
         if (stack) {

@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
-import '../../../../../core/widgets/glass_card.dart';
 import '../../../../../core/widgets/responsive_container.dart';
 import '../../../../../core/widgets/section_header.dart';
 import '../../../domain/cv_data.dart';
 
-/// `<section id="about">` (HTML 1631). Mirrors `.about-quote`, `.about-essay`,
-/// and `.about-bento` (CSS lines 598-686): a giant accented quote with a `"`
-/// flourish, a max-60ch essay paragraph, then a 3-up bento of stat tiles.
+/// `<section id="about">` (HTML 1631). Quote + essay + a typographic
+/// credibility statement. The original 3-up bento was distilled out: it sat on
+/// the hero-metric template ban, and the same numbers now ride inside one
+/// prose sentence with Instrument-Serif italic numerals.
 class AboutSection extends StatelessWidget {
   const AboutSection({super.key, required this.cv, required this.anchorKey});
 
@@ -19,12 +19,6 @@ class AboutSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.tablet;
-
-    final stats = [
-      _BentoData(num: '06', unit: 'YRS', label: 'Building Flutter'),
-      _BentoData(num: '100', unit: 'K+', label: 'Users served'),
-      _BentoData(num: '200', unit: '+', label: 'Bugs eliminated'),
-    ];
 
     return Padding(
       key: anchorKey,
@@ -46,33 +40,55 @@ class AboutSection extends StatelessWidget {
               const SizedBox(height: 64),
             ],
             _AboutEssay(text: cv.summary),
-            const SizedBox(height: 80),
-            // .about-bento — 3 cols desktop, 1 col ≤760.
-            LayoutBuilder(
-              builder: (context, c) {
-                final stack = c.maxWidth < 760;
-                if (stack) {
-                  return Column(
-                    children: [
-                      for (final s in stats) ...[
-                        _BentoCard(data: s),
-                        const SizedBox(height: 16),
-                      ],
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    for (var i = 0; i < stats.length; i++) ...[
-                      Expanded(child: _BentoCard(data: stats[i])),
-                      if (i < stats.length - 1) const SizedBox(width: 16),
-                    ],
-                  ],
-                );
-              },
-            ),
+            const SizedBox(height: 64),
+            const _AboutStatement(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Credibility statement: one sentence, three italic-serif accent numerals.
+/// Replaces the previous 3-up identical-card grid. Reads as a continuation of
+/// the essay, not as a stat block.
+class _AboutStatement extends StatelessWidget {
+  const _AboutStatement();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final width = MediaQuery.sizeOf(context).width;
+    final size = (width * 0.024).clamp(22.0, 32.0).toDouble();
+
+    final sans = CvText.sans(
+      context,
+      size: size,
+      weight: FontWeight.w500,
+      letterSpacing: -0.01 * size,
+      color: palette.ink,
+    ).copyWith(height: 1.45);
+    final italic = CvText.display(
+      context,
+      size: size * 1.05,
+      color: palette.accent,
+      weight: FontWeight.w400,
+    ).copyWith(height: 1.45, letterSpacing: -0.01 * size);
+
+    return ConstrainedBox(
+      // Match the essay's ~60ch ceiling so the statement reads as the same block.
+      constraints: const BoxConstraints(maxWidth: 60 * 9.0),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '06', style: italic),
+          TextSpan(text: ' years on Flutter, work shipped to ', style: sans),
+          TextSpan(text: '100K+', style: italic),
+          TextSpan(
+              text: ' users across iOS and Android, ',
+              style: sans),
+          TextSpan(text: '200+', style: italic),
+          TextSpan(text: ' production bugs eliminated.', style: sans),
+        ]),
       ),
     );
   }
@@ -95,13 +111,16 @@ class _AboutQuote extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Giant accent `"` flourish. HTML uses 1.4em with line-height 0.5.
-          Text(
-            '“',
-            style: CvText.display(
-              context,
-              size: size * 1.4,
-              color: palette.accent,
-            ).copyWith(height: 0.5),
+          // Decorative; not announced to screen readers.
+          ExcludeSemantics(
+            child: Text(
+              '“',
+              style: CvText.display(
+                context,
+                size: size * 1.4,
+                color: palette.accent,
+              ).copyWith(height: 0.5),
+            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -137,71 +156,3 @@ class _AboutEssay extends StatelessWidget {
   }
 }
 
-class _BentoData {
-  const _BentoData({required this.num, required this.unit, required this.label});
-  final String num;
-  final String unit;
-  final String label;
-}
-
-class _BentoCard extends StatelessWidget {
-  const _BentoCard({required this.data});
-  final _BentoData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return GlassCard(
-      // .bento — r-xl (32) radius, 32px padding, drop shadow.
-      padding: const EdgeInsets.all(32),
-      radius: CvRadii.xl,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // .bento-num — sans 800 88px ink color, with .unit as mono 16px
-          // accent superscript-aligned to the top.
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(
-                text: data.num,
-                style: CvText.sans(
-                  context,
-                  size: 88,
-                  weight: FontWeight.w800,
-                  letterSpacing: -0.05 * 88,
-                  color: palette.ink,
-                ).copyWith(height: 1.0),
-              ),
-              WidgetSpan(
-                alignment: PlaceholderAlignment.top,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 4, top: 4),
-                  child: Text(
-                    data.unit,
-                    style: CvText.mono(
-                      context,
-                      size: 16,
-                      weight: FontWeight.w400,
-                      letterSpacing: 0.05 * 16,
-                      color: palette.accent,
-                    ),
-                  ),
-                ),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            data.label.toUpperCase(),
-            style: CvText.mono(
-              context,
-              size: 11,
-              letterSpacing: 0.18 * 11,
-              color: palette.inkFaint,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

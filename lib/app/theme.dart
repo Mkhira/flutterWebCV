@@ -17,15 +17,17 @@ class CvThemes {
     required CvPalette palette,
     required Brightness brightness,
   }) {
-    final isDark = brightness == Brightness.dark;
+    // On-accent / on-error foreground is always palette.bg — tinted toward the
+    // brand hue, AA-passing on both themes, no pure black/white anywhere.
+    final onAccent = palette.bg;
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: palette.accent,
-      onPrimary: isDark ? Colors.black : Colors.white,
+      onPrimary: onAccent,
       secondary: palette.accent2,
-      onSecondary: isDark ? Colors.black : Colors.white,
+      onSecondary: onAccent,
       error: palette.signal,
-      onError: isDark ? Colors.black : Colors.white,
+      onError: onAccent,
       surface: palette.bg,
       onSurface: palette.ink,
       surfaceContainerHighest: palette.bg2,
@@ -66,7 +68,7 @@ class CvThemes {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: palette.accent,
-          foregroundColor: isDark ? Colors.black : Colors.white,
+          foregroundColor: onAccent,
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
           textStyle: GoogleFonts.jetBrainsMono(

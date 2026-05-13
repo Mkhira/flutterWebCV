@@ -22,8 +22,8 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
 
     // The Edit FAB now opens a password dialog — unlock with the bootstrap
-    // password to land on /dashboard. The public page's marquee keeps an
-    // infinite animation running, so pumpAndSettle while it's mounted would
+    // password to land on /dashboard. The public page runs perpetual mesh /
+    // hero / scroll-cue tickers, so pumpAndSettle while it's mounted would
     // never return; use bounded pumps until we navigate to /dashboard.
     await tester.tap(find.text('EDIT'));
     await tester.pump(const Duration(milliseconds: 300));

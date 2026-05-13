@@ -95,24 +95,31 @@ class _ProjectRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(CvRadii.pill),
               border: Border.all(color: palette.signalBorder),
             ),
+            // signalInk instead of signal: light theme signal on signalSoft
+            // wash falls below WCAG AA (4.0:1); signalInk is a darker brick in
+            // light and unchanged in dark, both clearly above 4.5:1.
             child: Text(
               item.tagline.toUpperCase(),
               style: CvText.mono(
                 context,
                 size: 10,
                 letterSpacing: 0.2 * 10,
-                color: palette.signal,
+                color: palette.signalInk,
               ),
             ),
           ),
-        Text(
-          item.name,
-          style: CvText.sans(
-            context,
-            size: nameSize,
-            weight: FontWeight.w700,
-            letterSpacing: -0.04 * nameSize,
-          ).copyWith(height: 1.0),
+        Semantics(
+          header: true,
+          headingLevel: 3,
+          child: Text(
+            item.name,
+            style: CvText.sans(
+              context,
+              size: nameSize,
+              weight: FontWeight.w700,
+              letterSpacing: -0.04 * nameSize,
+            ).copyWith(height: 1.0),
+          ),
         ),
         const SizedBox(height: 12),
         if (item.role.isNotEmpty)
@@ -190,26 +197,15 @@ class _ArrowBullet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    // Marker dropped in the distill pass: a repeated accent arrow before every
+    // bullet across three projects was visual ritual. Each bullet is now a
+    // short paragraph; the bottom margin alone separates them.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12, top: 1),
-            child: Text(
-              '→',
-              style: CvText.mono(context, size: 15, color: palette.accent),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              text,
-              style: CvText.sans(context, size: 15, color: palette.inkDim)
-                  .copyWith(height: 1.65),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Text(
+        text,
+        style: CvText.sans(context, size: 15, color: palette.inkDim)
+            .copyWith(height: 1.65),
       ),
     );
   }
@@ -231,6 +227,7 @@ class _ProjectLink extends StatefulWidget {
 
 class _ProjectLinkState extends State<_ProjectLink> {
   bool _hovered = false;
+  bool _focused = false;
 
   Future<void> _open() async {
     final uri = Uri.tryParse(widget.url);
@@ -241,43 +238,59 @@ class _ProjectLinkState extends State<_ProjectLink> {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = _hovered ? palette.accent : palette.glass;
-    final fg = _hovered
-        ? (isDark ? Colors.black : Colors.white)
-        : palette.ink;
-    final border = _hovered ? palette.accent : palette.borderHi;
+    final highlighted = _hovered || _focused;
+    final bg = highlighted ? palette.accent : palette.glass;
+    // On-accent text in both themes is palette.bg — passes AA.
+    final fg = highlighted ? palette.onAccent : palette.ink;
+    final border = highlighted ? palette.accent : palette.borderHi;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        onTap: _open,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(CvRadii.pill),
-            border: Border.all(color: border),
+    return Semantics(
+      button: true,
+      link: true,
+      label: '${widget.label} link, opens in new tab',
+      enabled: true,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (h) => setState(() => _hovered = h),
+        onShowFocusHighlight: (f) => setState(() => _focused = f),
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _open();
+              return null;
+            },
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(widget.icon, size: 14, color: fg),
-              const SizedBox(width: 8),
-              Text(
-                widget.label.toUpperCase(),
-                style: CvText.mono(
-                  context,
-                  size: 11,
-                  letterSpacing: 0.12 * 11,
-                  color: fg,
-                ),
+        },
+        child: GestureDetector(
+          onTap: _open,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(CvRadii.pill),
+              border: Border.all(
+                color: _focused ? palette.ink : border,
+                width: _focused ? 2 : 1,
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, size: 14, color: fg),
+                const SizedBox(width: 8),
+                Text(
+                  widget.label.toUpperCase(),
+                  style: CvText.mono(
+                    context,
+                    size: 11,
+                    letterSpacing: 0.12 * 11,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

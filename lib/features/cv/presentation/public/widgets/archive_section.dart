@@ -98,9 +98,9 @@ class _ArchiveColumn extends StatelessWidget {
   }
 }
 
-/// Shared glass-card surface for both education and language rows
-/// (`.archive-row` — r-md radius, 24×28 padding, glass-bg, border, soft shadow,
-/// 12 px bottom margin).
+/// Shared surface for both education and language rows. Flat at rest — the
+/// Flat-At-Rest Rule keeps informational rows quiet; depth comes from the
+/// hairline border and the tonal glass fill alone.
 class _ArchiveCard extends StatelessWidget {
   const _ArchiveCard({required this.child});
   final Widget child;
@@ -115,13 +115,6 @@ class _ArchiveCard extends StatelessWidget {
         color: palette.glass,
         borderRadius: BorderRadius.circular(CvRadii.md),
         border: Border.all(color: palette.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-        ],
       ),
       child: child,
     );

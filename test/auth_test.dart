@@ -119,9 +119,9 @@ void main() {
   });
 
   group('Edit FAB → password dialog → /dashboard', () {
-    // The public page's marquee runs an infinite-loop animation, so we use
-    // bounded pump(Duration) calls instead of pumpAndSettle while it's
-    // mounted.
+    // The public page runs perpetual animations (mesh background, hero
+    // availability pulse, scroll cue), so we use bounded pump(Duration) calls
+    // instead of pumpAndSettle while the page is mounted.
     testWidgets('wrong password keeps the user on /', (tester) async {
       tester.view.physicalSize = const Size(1600, 1200);
       tester.view.devicePixelRatio = 1.0;
@@ -159,7 +159,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'admin123');
       await tester.tap(find.widgetWithText(FilledButton, 'Enter'));
       await tester.pump(const Duration(milliseconds: 300));
-      // Once we leave the public page the marquee disposes.
+      // Once we leave the public page its perpetual tickers dispose.
       await tester.pumpAndSettle();
 
       // Sidebar tabs imply we're on the dashboard.
