@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../../app/design_tokens.dart';
+import '../../../../../app/theme.dart';
+import '../../../../theme/bloc/theme_cubit.dart';
+import '../section_anchors.dart';
+
+/// Fixed top navigation that mirrors `<nav class="nav">` (HTML line 1581):
+/// MK monogram · About/Work/Stack/Projects links · theme toggle · DOCX button.
+class PublicNav extends StatelessWidget {
+  const PublicNav({
+    super.key,
+    required this.anchors,
+    required this.onDownloadDocx,
+  });
+
+  final SectionAnchors anchors;
+  final VoidCallback onDownloadDocx;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final width = MediaQuery.sizeOf(context).width;
+    final isMobile = width < Breakpoints.mobile;
+    final isCompact = width < Breakpoints.tablet;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.navBg,
+        border: Border(bottom: BorderSide(color: palette.border)),
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 16 : 32,
+        vertical: 14,
+      ),
+      child: Row(
+        children: [
+          _NavMark(palette: palette),
+          const Spacer(),
+          if (!isMobile) ...[
+            _NavLink(label: 'About', onTap: () => anchors.scrollTo(anchors.about)),
+            _NavLink(label: 'Work', onTap: () => anchors.scrollTo(anchors.work)),
+            if (!isCompact)
+              _NavLink(label: 'Stack', onTap: () => anchors.scrollTo(anchors.stack)),
+            _NavLink(label: 'Projects', onTap: () => anchors.scrollTo(anchors.projects)),
+            const SizedBox(width: 16),
+          ],
+          _ThemeToggle(),
+          const SizedBox(width: 12),
+          _DocxButton(onPressed: onDownloadDocx),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavMark extends StatelessWidget {
+  const _NavMark({required this.palette});
+  final CvPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'MK',
+      style: CvText.mono(context, size: 13, weight: FontWeight.w600, color: palette.ink),
+    );
+  }
+}
+
+class _NavLink extends StatelessWidget {
+  const _NavLink({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: palette.inkDim,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
+        child: Text(label, style: CvText.mono(context, color: palette.inkDim)),
+      ),
+    );
+  }
+}
+
+class _ThemeToggle extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isDark = context.watch<ThemeCubit>().state == ThemeMode.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.pillBg,
+        borderRadius: BorderRadius.circular(CvRadii.pill),
+        border: Border.all(color: palette.border),
+      ),
+      child: IconButton(
+        onPressed: () => context.read<ThemeCubit>().toggle(),
+        icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode, size: 16),
+        color: palette.ink,
+        tooltip: 'Toggle theme',
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+}
+
+class _DocxButton extends StatelessWidget {
+  const _DocxButton({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: palette.accent,
+        foregroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.black
+            : Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.arrow_downward, size: 14),
+          const SizedBox(width: 6),
+          Text('DOCX', style: CvText.mono(context, color: Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white)),
+        ],
+      ),
+    );
+  }
+}
