@@ -179,7 +179,8 @@ class CvDocxService {
       primary.add(_Frag.text(cv.personal.location));
     }
     if (cv.personal.phone.isNotEmpty) {
-      primary.add(_Frag.link(cv.personal.phone, 'tel:${cv.personal.phone}'));
+      final tel = cv.personal.phone.replaceAll(RegExp(r'\s+'), '');
+      primary.add(_Frag.link(cv.personal.phone, 'tel:$tel'));
     }
     if (cv.personal.email.isNotEmpty) {
       primary.add(_Frag.link(cv.personal.email, 'mailto:${cv.personal.email}'));
@@ -279,6 +280,10 @@ class CvDocxService {
 
   void _writeExperience(StringBuffer buf, ExperienceItem item) {
     // Role on the left, date right-aligned via a right tab stop.
+    final dates = [
+      if (item.startDate.trim().isNotEmpty) item.startDate.trim(),
+      if (item.endDate.trim().isNotEmpty) item.endDate.trim(),
+    ].join(' – ');
     buf.write(
       '<w:p>'
       '<w:pPr>'
@@ -286,8 +291,7 @@ class CvDocxService {
       '<w:spacing w:after="40"/>'
       '</w:pPr>'
       '${_textRun(item.role, size: 23, bold: true, color: _ink)}'
-      '<w:r><w:tab/></w:r>'
-      '${_textRun('${item.startDate} – ${item.endDate}', size: 20, color: _muted)}'
+      '${dates.isEmpty ? '' : '<w:r><w:tab/></w:r>${_textRun(dates, size: 20, color: _muted)}'}'
       '</w:p>',
     );
 
@@ -328,7 +332,7 @@ class CvDocxService {
     }
 
     final stores = <(String, String)>[
-      if (item.linkUrl.isNotEmpty) ('pub.dev', item.linkUrl),
+      if (item.linkUrl.isNotEmpty) (_linkLabel(item.linkUrl), item.linkUrl),
       if (item.iosUrl.isNotEmpty) ('iOS', item.iosUrl),
       if (item.androidUrl.isNotEmpty) ('Android', item.androidUrl),
     ];
@@ -350,6 +354,16 @@ class CvDocxService {
 
     for (final bullet in item.bullets) {
       _writeBullet(buf, bullet);
+    }
+
+    if (item.stack.isNotEmpty) {
+      buf.write(
+        '<w:p>'
+        '<w:pPr><w:ind w:left="360"/><w:spacing w:after="60"/></w:pPr>'
+        '${_textRun('Stack: ', size: 19, bold: true, color: _muted)}'
+        '${_textRun(item.stack.join(' · '), size: 19, color: _muted)}'
+        '</w:p>',
+      );
     }
   }
 
@@ -479,6 +493,15 @@ class CvDocxService {
     if (letterSpacing != null) buf.write('<w:spacing w:val="$letterSpacing"/>');
     buf.write('</w:rPr>');
     return buf.toString();
+  }
+
+  /// Human label for a generic project link, derived from its host.
+  static String _linkLabel(String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    if (host.contains('pub.dev')) return 'pub.dev';
+    if (host.contains('github.com')) return 'GitHub';
+    if (host.contains('gitlab.com')) return 'GitLab';
+    return 'Web';
   }
 
   String _registerLink(List<_Hyperlink> links, String url) {

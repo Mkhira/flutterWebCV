@@ -223,11 +223,10 @@ class CvCubit extends Cubit<CvData> {
 
   static List<T> _reorder<T>(List<T> source, int oldIndex, int newIndex) {
     final copy = List<T>.of(source);
-    // Matches ReorderableListView semantics: newIndex is the destination
-    // before removal, so adjust when moving down.
-    final target = newIndex > oldIndex ? newIndex - 1 : newIndex;
+    // Matches ReorderableListView.onReorderItem semantics: newIndex is the
+    // final resting index after the item has been removed from oldIndex.
     final item = copy.removeAt(oldIndex);
-    copy.insert(target, item);
+    copy.insert(newIndex.clamp(0, copy.length), item);
     return List<T>.unmodifiable(copy);
   }
 }

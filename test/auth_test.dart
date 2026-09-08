@@ -141,7 +141,7 @@ void main() {
       // Inline error appears inside the still-open dialog.
       expect(find.text('WRONG PASSWORD'), findsOneWidget);
       // Public page is still mounted (hero text still present).
-      expect(find.text('Mohamed Khaled'), findsOneWidget);
+      expect(find.text('Mohamed'), findsOneWidget);
     });
 
     testWidgets('admin123 unlocks and navigates to /dashboard', (tester) async {
@@ -186,7 +186,7 @@ void main() {
       // is the gate, and verify dashboard tabs are NOT visible.)
       expect(find.text('Personal'), findsNothing);
       // Hero is still visible on /.
-      expect(find.text('Mohamed Khaled'), findsOneWidget);
+      expect(find.text('Mohamed'), findsOneWidget);
       // Make sure we didn't accidentally bootstrap the hash.
       expect(cv.state.auth.passwordHash, isEmpty);
     });

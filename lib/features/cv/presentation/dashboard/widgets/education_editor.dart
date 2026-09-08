@@ -37,11 +37,11 @@ class EducationEditor extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: state.education.length,
-              onReorder: cubit.reorderEducation,
+              onReorderItem: cubit.reorderEducation,
               itemBuilder: (context, i) {
                 final e = state.education[i];
                 return _EducationCard(
-                  key: ValueKey('edu-$i-${e.degree}'),
+                  key: ValueKey('edu-$i'),
                   index: i,
                   item: e,
                 );

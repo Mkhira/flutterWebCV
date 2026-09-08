@@ -186,6 +186,7 @@ class ProjectItem extends Equatable {
     this.androidUrl = '',
     this.linkUrl = '',
     this.bullets = const [],
+    this.stack = const [],
     this.visible = true,
   });
 
@@ -196,6 +197,11 @@ class ProjectItem extends Equatable {
   final String androidUrl;
   final String linkUrl;
   final List<String> bullets;
+
+  /// Technologies used on the project, rendered as chips on the public page
+  /// and as a "Stack:" line in the DOCX. Optional in JSON for backwards
+  /// compatibility with exports from the HTML version.
+  final List<String> stack;
   final bool visible;
 
   ProjectItem copyWith({
@@ -206,6 +212,7 @@ class ProjectItem extends Equatable {
     String? androidUrl,
     String? linkUrl,
     List<String>? bullets,
+    List<String>? stack,
     bool? visible,
   }) {
     return ProjectItem(
@@ -216,6 +223,7 @@ class ProjectItem extends Equatable {
       androidUrl: androidUrl ?? this.androidUrl,
       linkUrl: linkUrl ?? this.linkUrl,
       bullets: bullets ?? this.bullets,
+      stack: stack ?? this.stack,
       visible: visible ?? this.visible,
     );
   }
@@ -228,6 +236,7 @@ class ProjectItem extends Equatable {
         'androidUrl': androidUrl,
         'linkUrl': linkUrl,
         'bullets': bullets,
+        'stack': stack,
         'visible': visible,
       };
 
@@ -239,12 +248,22 @@ class ProjectItem extends Equatable {
         androidUrl: json['androidUrl'] as String? ?? '',
         linkUrl: json['linkUrl'] as String? ?? '',
         bullets: _stringList(json['bullets']),
+        stack: _stringList(json['stack']),
         visible: json['visible'] as bool? ?? true,
       );
 
   @override
-  List<Object?> get props =>
-      [name, role, tagline, iosUrl, androidUrl, linkUrl, bullets, visible];
+  List<Object?> get props => [
+        name,
+        role,
+        tagline,
+        iosUrl,
+        androidUrl,
+        linkUrl,
+        bullets,
+        stack,
+        visible,
+      ];
 }
 
 class EducationItem extends Equatable {

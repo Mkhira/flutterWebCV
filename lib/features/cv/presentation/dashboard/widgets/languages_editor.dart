@@ -37,11 +37,11 @@ class LanguagesEditor extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: state.languages.length,
-              onReorder: cubit.reorderLanguage,
+              onReorderItem: cubit.reorderLanguage,
               itemBuilder: (context, i) {
                 final l = state.languages[i];
                 return _LanguageCard(
-                  key: ValueKey('lang-$i-${l.name}'),
+                  key: ValueKey('lang-$i'),
                   index: i,
                   item: l,
                 );

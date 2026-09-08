@@ -38,6 +38,10 @@
   <meta name="apple-mobile-web-app-title" content="Mohamed Khaled Khira">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
+  <!-- Fonts are fetched at runtime by google_fonts; warm the connection. -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
@@ -48,9 +52,24 @@
     /* Match the Flutter dark theme background so the first paint doesn't flash
        white. Overridden by the Flutter renderer once the app boots. */
     html, body { background: #0e2233; margin: 0; padding: 0; }
+    /* Minimal boot splash: monogram + pulsing rule. Removed by the app once
+       the first Flutter frame is on screen (see lib/app/boot.dart). */
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      background: #0e2233; color: #eaf6f9; z-index: 9999;
+      font: 600 13px/1 ui-monospace, "JetBrains Mono", Menlo, monospace;
+      letter-spacing: 0.24em; transition: opacity .35s ease-out;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    #splash .rule { width: 56px; height: 1px; background: #2bd9c4; opacity: .9;
+      animation: splash-pulse 1.4s ease-in-out infinite; }
+    @keyframes splash-pulse { 0%,100% { transform: scaleX(.3); opacity: .35 } 50% { transform: scaleX(1); opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { #splash .rule { animation: none } }
   </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true"><span>MK</span><div class="rule"></div></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

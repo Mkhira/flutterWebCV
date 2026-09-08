@@ -58,6 +58,10 @@ void main() {
       }
       for (final proj in defaultCvData.projects) {
         expect(xml, contains(proj.name));
+        if (proj.stack.isNotEmpty) {
+          expect(xml, contains('Stack: '));
+          expect(xml, contains(proj.stack.first));
+        }
       }
     });
 
@@ -86,6 +90,34 @@ void main() {
         expect(xml.contains(exp.role), isFalse,
             reason: 'hidden role leaked into document: ${exp.role}');
       }
+    });
+    test('tel: hyperlink strips whitespace and generic links are labelled by host',
+        () async {
+      const cv = CvData(
+        personal: PersonalInfo(fullName: 'A B', phone: '+966 550 493 860'),
+        experience: [ExperienceItem(role: 'Dev', visible: true)],
+        projects: [
+          ProjectItem(
+            name: 'Tool',
+            linkUrl: 'https://github.com/x/y',
+            stack: ['Node.js'],
+            visible: true,
+          ),
+        ],
+      );
+      const service = CvDocxService();
+      final archive = ZipDecoder().decodeBytes(await service.build(cv));
+      final rels = utf8.decode(archive.files
+          .firstWhere((f) => f.name == 'word/_rels/document.xml.rels')
+          .content as List<int>);
+      final doc = utf8.decode(archive.files
+          .firstWhere((f) => f.name == 'word/document.xml')
+          .content as List<int>);
+      expect(rels, contains('tel:+966550493860'));
+      expect(doc, contains('>GitHub<'));
+      expect(doc, contains('Stack: '));
+      // No stray " – " when both experience dates are blank.
+      expect(doc, isNot(contains(' – </w:t>')));
     });
   });
 }

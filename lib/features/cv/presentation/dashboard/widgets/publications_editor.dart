@@ -37,11 +37,11 @@ class PublicationsEditor extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: state.publications.length,
-              onReorder: cubit.reorderPublication,
+              onReorderItem: cubit.reorderPublication,
               itemBuilder: (context, i) {
                 final p = state.publications[i];
                 return _PublicationCard(
-                  key: ValueKey('pub-$i-${p.title}'),
+                  key: ValueKey('pub-$i'),
                   index: i,
                   item: p,
                 );

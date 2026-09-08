@@ -4,21 +4,21 @@ import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
 import '../../../domain/cv_data.dart';
 
-/// `<footer class="footer">` (HTML 1724). © · location · typeface credit.
+/// `<footer class="footer">` (HTML 1724). © · location · back-to-top.
 class PublicFooter extends StatelessWidget {
-  const PublicFooter({super.key, required this.cv});
+  const PublicFooter({super.key, required this.cv, this.onBackToTop});
 
   final CvData cv;
+  final VoidCallback? onBackToTop;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.mobile;
-    // Type credit removed: self-referential "Set in X & Y" is a 2015 portfolio
-    // trope and reads as performance. Copyright + location is enough.
+    final year = DateTime.now().year;
     final entries = [
-      '© 2026 ${cv.personal.fullName}',
-      cv.personal.location,
+      '© $year ${cv.personal.fullName}',
+      if (cv.personal.location.isNotEmpty) cv.personal.location,
     ];
 
     return Container(
@@ -31,12 +31,22 @@ class PublicFooter extends StatelessWidget {
       ),
       child: Wrap(
         spacing: 24,
-        runSpacing: 8,
+        runSpacing: 12,
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final e in entries)
             Text(e, style: CvText.mono(context, color: palette.inkFaint)),
+          if (onBackToTop != null)
+            TextButton.icon(
+              onPressed: onBackToTop,
+              style: TextButton.styleFrom(
+                foregroundColor: palette.inkDim,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+              icon: const Icon(Icons.arrow_upward_rounded, size: 14),
+              label: Text('TOP', style: CvText.mono(context, color: palette.inkDim)),
+            ),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/design_tokens.dart';
+import '../../../../core/widgets/scroll_reveal.dart';
 import '../../../auth/presentation/password_dialog.dart';
 import '../../bloc/cv_cubit.dart';
 import '../../docx/docx_share_helper.dart';
@@ -29,6 +30,36 @@ class PublicCvPage extends StatefulWidget {
 
 class _PublicCvPageState extends State<PublicCvPage> {
   final _anchors = SectionAnchors();
+  final _scroll = ScrollController();
+  bool _showBackToTop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    _anchors.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    _anchors.updateActive();
+    final past = _scroll.offset > MediaQuery.sizeOf(context).height * 0.8;
+    if (past != _showBackToTop) setState(() => _showBackToTop = past);
+  }
+
+  void _toTop() {
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   Future<void> _onDownloadDocx() async {
     final cv = context.read<CvCubit>().state;
@@ -67,9 +98,14 @@ class _PublicCvPageState extends State<PublicCvPage> {
           const Positioned.fill(child: MeshBackground()),
           Column(
             children: [
-              PublicNav(anchors: _anchors, onDownloadDocx: _onDownloadDocx),
+              PublicNav(
+                cv: cv,
+                anchors: _anchors,
+                onDownloadDocx: _onDownloadDocx,
+              ),
               Expanded(
                 child: SingleChildScrollView(
+                  controller: _scroll,
                   child: Column(
                     children: [
                       HeroSection(
@@ -77,17 +113,31 @@ class _PublicCvPageState extends State<PublicCvPage> {
                         onViewProjects: () =>
                             _anchors.scrollTo(_anchors.projects),
                       ),
-                      AboutSection(cv: cv, anchorKey: _anchors.about),
-                      ExperienceSection(cv: cv, anchorKey: _anchors.work),
-                      SkillsSection(cv: cv, anchorKey: _anchors.stack),
-                      ProjectsSection(cv: cv, anchorKey: _anchors.projects),
-                      ArchiveSection(cv: cv),
-                      PublicationsSection(
-                        cv: cv,
-                        anchorKey: _anchors.publications,
+                      ScrollReveal(
+                        child: AboutSection(cv: cv, anchorKey: _anchors.about),
                       ),
-                      CtaSection(cv: cv),
-                      PublicFooter(cv: cv),
+                      ScrollReveal(
+                        child:
+                            ExperienceSection(cv: cv, anchorKey: _anchors.work),
+                      ),
+                      ScrollReveal(
+                        child: SkillsSection(cv: cv, anchorKey: _anchors.stack),
+                      ),
+                      ScrollReveal(
+                        child: ProjectsSection(
+                          cv: cv,
+                          anchorKey: _anchors.projects,
+                        ),
+                      ),
+                      ScrollReveal(child: ArchiveSection(cv: cv)),
+                      ScrollReveal(
+                        child: PublicationsSection(
+                          cv: cv,
+                          anchorKey: _anchors.publications,
+                        ),
+                      ),
+                      ScrollReveal(child: CtaSection(cv: cv)),
+                      PublicFooter(cv: cv, onBackToTop: _toTop),
                     ],
                   ),
                 ),
@@ -97,16 +147,56 @@ class _PublicCvPageState extends State<PublicCvPage> {
           Positioned(
             right: 0,
             bottom: 0,
-            // SafeArea keeps the FAB clear of the iPhone home-indicator gesture
-            // zone and any Android system-nav inset. `minimum` enforces the
-            // existing 20 px inset from EditFab's own padding when the device
-            // reports no safe-area inset (web / desktop).
+            // SafeArea keeps the FABs clear of the iPhone home-indicator
+            // gesture zone and any Android system-nav inset.
             child: SafeArea(
               minimum: EdgeInsets.zero,
-              child: EditFab(onPressed: _onEdit),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedOpacity(
+                    opacity: _showBackToTop ? 1 : 0,
+                    duration: const Duration(milliseconds: 250),
+                    child: IgnorePointer(
+                      ignoring: !_showBackToTop,
+                      child: _BackToTop(onPressed: _toTop),
+                    ),
+                  ),
+                  EditFab(onPressed: _onEdit),
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BackToTop extends StatelessWidget {
+  const _BackToTop({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Tooltip(
+        message: 'Back to top',
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.glassHi,
+            shape: BoxShape.circle,
+            border: Border.all(color: palette.borderHi),
+          ),
+          child: IconButton(
+            onPressed: onPressed,
+            icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+            color: palette.ink,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          ),
+        ),
       ),
     );
   }

@@ -14,7 +14,7 @@ const CvData defaultCvData = CvData(
     portfolio: 'https://mkhira.github.io/MyPortfolio',
   ),
   summary:
-      'Senior Flutter Developer with nearly 6 years of experience building production iOS and Android apps for government and enterprise clients in Saudi Arabia and Egypt. Strong in Flutter, Dart, Clean Architecture, BLoC/Cubit, offline-first architecture, testing, performance optimization, and secure mobile development. Currently with the ZATCA Innovation Team in Riyadh, contributing across Flutter, .NET MAUI / C#, and React Native / TypeScript. Author of mk_smart_search on pub.dev (150+ downloads), with 5+ apps shipped to App Store and Google Play.',
+      'Senior Flutter Developer with nearly 6 years of experience building production iOS and Android apps for government and enterprise clients in Saudi Arabia and Egypt. Strong in Flutter, Dart, Clean Architecture, BLoC/Cubit, offline-first architecture, testing, performance optimization, and secure mobile development. Currently with the ZATCA Innovation Team in Riyadh, building the React Native / TypeScript rewrite of the public ZATCA Mobile app on a feature-based Clean Architecture, alongside Flutter and .NET MAUI work. Author of mk_smart_search on pub.dev and of an open-source Agent Skill that scaffolds clean-architecture features with AI coding agents, with 5+ apps shipped to App Store and Google Play.',
   quote:
       "I build mobile apps the way they're supposed to feel — fast, considered, and built to last.",
   experience: [
@@ -27,7 +27,9 @@ const CvData defaultCvData = CvData(
       bullets: [
         'Led Flutter development for internal enterprise apps used by ZATCA staff and field teams, including the ZAKATY Zakat calculator and Fahes field inspection system.',
         'Migrated ZAKATY from Flutter 2.x to Flutter 3.24 and refactored the codebase to Clean Architecture with BLoC/Cubit, go_router, GetIt/injectable, and freezed, improving maintainability and runtime performance.',
-        'Contributed to the public ZATCA app across .NET MAUI / C# and React Native / TypeScript, including customs declaration, tax service flows, bilingual Arabic/English journeys, navigation, and reusable components.',
+        'Core contributor (150+ commits) to ZATCA Mobile, the React Native / Expo rewrite of the public tax-services app: signup journeys (establishment, individual, GCC resident), Nafath / Ping Identity auth, service favourites, and bilingual Arabic/English RTL flows on a feature-based Clean Architecture with tsyringe DI and TanStack Query.',
+        'Built react-clean-architecture, an Agent Skill for Claude Code / Cursor / Codex that generates complete clean-architecture features from a curl paste and pixel-verified screens from Figma, adopted by the team to cut feature scaffolding from days to minutes.',
+        'Contributed to the earlier .NET MAUI / C# version of the public ZATCA app, including customs declaration, tax service flows, bilingual journeys, navigation, and reusable components.',
         'Built an internal C# port of mk_smart_search and centralized the SAR / Saudi Riyal currency display so labels and fallbacks are applied consistently across the public app.',
         'Integrated F5 security, Dynatrace monitoring, and Firebase Analytics across mobile apps to meet ZATCA security and observability requirements.',
         'Mentored 2 junior Flutter developers through code review and pair programming; introduced shared widget and architecture conventions now used across team projects.',
@@ -75,6 +77,23 @@ const CvData defaultCvData = CvData(
         'Android',
         'Flutter widgets',
         'Platform channels',
+      ],
+      visible: true,
+    ),
+    SkillGroup(
+      category: 'React Native & Web',
+      items: [
+        'React Native 0.8x',
+        'Expo SDK 57 / expo-router',
+        'TypeScript',
+        'React 19',
+        'TanStack Query',
+        'tsyringe DI',
+        'Zustand',
+        'Redux Toolkit',
+        'react-hook-form',
+        'WatermelonDB',
+        'i18next / RTL',
       ],
       visible: true,
     ),
@@ -181,6 +200,19 @@ const CvData defaultCvData = CvData(
       visible: true,
     ),
     SkillGroup(
+      category: 'AI-Assisted Engineering',
+      items: [
+        'Claude Code',
+        'Agent Skills / AGENTS.md',
+        'Cursor',
+        'Codex CLI',
+        'Script-driven code generation',
+        'Figma MCP → code',
+        'Multi-agent workflows',
+      ],
+      visible: true,
+    ),
+    SkillGroup(
       category: 'Additional',
       items: [
         'Monorepo structures',
@@ -194,6 +226,52 @@ const CvData defaultCvData = CvData(
   ],
   projects: [
     ProjectItem(
+      name: 'ZATCA Mobile',
+      role: 'Core Contributor · React Native Rewrite of the Public Tax-Services App',
+      tagline: 'Government · 2026',
+      iosUrl: 'https://apps.apple.com/sa/app/zatca/id1517289036',
+      androidUrl: 'https://play.google.com/store/apps/details?id=com.gazt.egazt',
+      linkUrl: '',
+      bullets: [
+        'React Native 0.86 / Expo SDK 57 rewrite of the ZATCA app used by taxpayers across Saudi Arabia: registration, tax returns, e-declarations, certificates, customs tariff lookup, bills, and violation reporting across 16 feature modules.',
+        'Delivered the signup journeys (establishment, individual, and GCC resident), Nafath and Ping Identity authentication flows, post-login service favourites, and OTP / terms sheets, contributing 150+ commits between May and September 2026.',
+        'Feature-based Clean Architecture with tsyringe dependency injection, TanStack Query, WatermelonDB offline sync, schema-driven forms, and full Arabic/English RTL support, monitored with Sentry and AppDynamics.',
+      ],
+      stack: [
+        'React Native',
+        'Expo',
+        'TypeScript',
+        'TanStack Query',
+        'tsyringe',
+        'WatermelonDB',
+        'i18next',
+        'Jest',
+      ],
+      visible: true,
+    ),
+    ProjectItem(
+      name: 'react-clean-architecture',
+      role: 'Author · Open-Source Agent Skill for AI Coding Agents',
+      tagline: 'Open Source · 230 Tests',
+      iosUrl: '',
+      androidUrl: '',
+      linkUrl: 'https://github.com/Mkhira/react-clean-architecture',
+      bullets: [
+        'An Agent Skill for Claude Code, Cursor, and OpenAI Codex CLI that scaffolds a complete clean-architecture feature in a React Native (Expo) app from a single curl paste: DTOs, mappers, services, repositories, use cases, React Query hooks, en/ar translations, and Jest suites, then wires the tsyringe container.',
+        'Deterministic, dependency-free Node scripts do the mechanical generation so the LLM only writes the spec and business rules, keeping output accurate and token usage low; generation is idempotent and audited against a TypeScript and Jest baseline.',
+        'Design lane builds pixel-accurate screens from Figma links and verifies them live on the iOS simulator; ships with append / remove / rename / migrate commands and 230 passing tests.',
+      ],
+      stack: [
+        'Node.js',
+        'TypeScript',
+        'Claude Code',
+        'Agent Skills',
+        'Figma MCP',
+        'Jest',
+      ],
+      visible: true,
+    ),
+    ProjectItem(
       name: 'mk_smart_search',
       role: 'Author · Bilingual Flutter Search Package · pub.dev',
       tagline: '150+ Downloads',
@@ -205,11 +283,19 @@ const CvData defaultCvData = CvData(
         'Built on Damerau-Levenshtein distance and N-gram similarity, with LRU caching and Dart Isolates so 10K+ records can be searched off the UI thread.',
         'Full English documentation, worked examples, and debug mode; supported by a published technical blog post on the algorithm.',
       ],
+      stack: [
+        'Flutter',
+        'Dart',
+        'Isolates',
+        'Damerau-Levenshtein',
+        'N-gram',
+        'pub.dev',
+      ],
       visible: true,
     ),
     ProjectItem(
-      name: 'ZATCA App',
-      role: 'Contributor · Public Tax-Services App (.NET MAUI → React Native)',
+      name: 'ZATCA App (.NET MAUI)',
+      role: 'Contributor · Previous Generation of the Public Tax-Services App',
       tagline: 'Government',
       iosUrl: '',
       androidUrl: '',
@@ -217,8 +303,8 @@ const CvData defaultCvData = CvData(
       bullets: [
         'Contributed to .NET MAUI / C# features covering tax services, customs declarations, bilingual Arabic/English flows, search, and currency display consistency.',
         'Built an internal C# implementation of mk_smart_search to deliver consistent bilingual fuzzy search inside the app.',
-        'Part of the team migrating the app to React Native / TypeScript, contributing to architecture, navigation, and shared component design.',
       ],
+      stack: ['.NET MAUI', 'C#', 'XAML', 'REST'],
       visible: true,
     ),
     ProjectItem(
@@ -231,6 +317,13 @@ const CvData defaultCvData = CvData(
       bullets: [
         'Lead Flutter developer for a DGA-aligned bilingual Arabic/English UI covering Zakat calculations for gold, silver, property, and related assets.',
         'Migrated from Flutter 2.x to 3.24, introduced BLoC/Cubit, and added unit tests for core calculation logic; improved screen rendering performance by ~50% and reduced crashes by ~75%.',
+      ],
+      stack: [
+        'Flutter 3.24',
+        'BLoC / Cubit',
+        'go_router',
+        'GetIt',
+        'freezed',
       ],
       visible: true,
     ),
@@ -245,6 +338,13 @@ const CvData defaultCvData = CvData(
         'Offline-first Flutter app used by ZATCA inspectors, supporting ~5,000 inspections; designed the local-first data model and conflict resolution for delayed sync.',
         'Used Dart Isolates to parallelize sync workloads so inspectors could continue working while data uploaded in the background.',
       ],
+      stack: [
+        'Flutter',
+        'Hive',
+        'Isolates',
+        'Offline-first',
+        'REST',
+      ],
       visible: true,
     ),
     ProjectItem(
@@ -256,6 +356,12 @@ const CvData defaultCvData = CvData(
       linkUrl: '',
       bullets: [
         'Built end-to-end Flutter POS features for restaurant clients, including offline ordering, inventory, and multi-table sync with Hive and BLoC.',
+      ],
+      stack: [
+        'Flutter',
+        'BLoC',
+        'Hive',
+        'SQLite',
       ],
       visible: true,
     ),

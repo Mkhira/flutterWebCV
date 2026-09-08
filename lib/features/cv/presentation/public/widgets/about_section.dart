@@ -5,6 +5,7 @@ import '../../../../../app/theme.dart';
 import '../../../../../core/widgets/responsive_container.dart';
 import '../../../../../core/widgets/section_header.dart';
 import '../../../domain/cv_data.dart';
+import '../../../domain/cv_insights.dart';
 
 /// `<section id="about">` (HTML 1631). Quote + essay + a typographic
 /// credibility statement. The original 3-up bento was distilled out: it sat on
@@ -41,7 +42,7 @@ class AboutSection extends StatelessWidget {
             ],
             _AboutEssay(text: cv.summary),
             const SizedBox(height: 64),
-            const _AboutStatement(),
+            _AboutStatement(years: cv.yearsOfExperience),
           ],
         ),
       ),
@@ -53,7 +54,8 @@ class AboutSection extends StatelessWidget {
 /// Replaces the previous 3-up identical-card grid. Reads as a continuation of
 /// the essay, not as a stat block.
 class _AboutStatement extends StatelessWidget {
-  const _AboutStatement();
+  const _AboutStatement({required this.years});
+  final int years;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +82,8 @@ class _AboutStatement extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 60 * 9.0),
       child: Text.rich(
         TextSpan(children: [
-          TextSpan(text: '06', style: italic),
-          TextSpan(text: ' years on Flutter, work shipped to ', style: sans),
+          TextSpan(text: years.toString().padLeft(2, '0'), style: italic),
+          TextSpan(text: ' years shipping mobile apps, work used by ', style: sans),
           TextSpan(text: '100K+', style: italic),
           TextSpan(
               text: ' users across iOS and Android, ',

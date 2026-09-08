@@ -37,11 +37,11 @@ class ProjectsEditor extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: state.projects.length,
-              onReorder: cubit.reorderProject,
+              onReorderItem: cubit.reorderProject,
               itemBuilder: (context, i) {
                 final p = state.projects[i];
                 return _ProjectCard(
-                  key: ValueKey('proj-$i-${p.name}'),
+                  key: ValueKey('proj-$i'),
                   index: i,
                   item: p,
                 );
@@ -71,6 +71,7 @@ class _ProjectCardState extends State<_ProjectCard> {
   final _ios = TextEditingController();
   final _android = TextEditingController();
   final _bullets = TextEditingController();
+  final _stack = TextEditingController();
 
   @override
   void initState() {
@@ -97,11 +98,13 @@ class _ProjectCardState extends State<_ProjectCard> {
     set(_android, widget.item.androidUrl);
     final joined = widget.item.bullets.join('\n');
     if (_bullets.text != joined) _bullets.text = joined;
+    final stack = widget.item.stack.join(', ');
+    if (_stack.text != stack) _stack.text = stack;
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _role, _tagline, _link, _ios, _android, _bullets]) {
+    for (final c in [_name, _role, _tagline, _link, _ios, _android, _bullets, _stack]) {
       c.dispose();
     }
     super.dispose();
@@ -148,6 +151,17 @@ class _ProjectCardState extends State<_ProjectCard> {
               ],
             );
           }),
+          const SizedBox(height: 16),
+          LabeledField(
+            label: 'Tech stack (comma-separated)',
+            controller: _stack,
+            hint: 'Flutter, BLoC, Hive',
+            maxLines: 2,
+            onChanged: (v) {
+              final stack = v.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+              _update(widget.item.copyWith(stack: stack));
+            },
+          ),
           const SizedBox(height: 16),
           LabeledField(
             label: 'Bullets (one per line)',

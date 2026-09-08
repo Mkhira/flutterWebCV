@@ -43,11 +43,11 @@ class ExperienceEditor extends StatelessWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 buildDefaultDragHandles: false,
                 itemCount: state.experience.length,
-                onReorder: cubit.reorderExperience,
+                onReorderItem: cubit.reorderExperience,
                 itemBuilder: (context, i) {
                   final item = state.experience[i];
                   return _ExperienceCard(
-                    key: ValueKey('exp-$i-${item.role}-${item.company}'),
+                    key: ValueKey('exp-$i'),
                     index: i,
                     item: item,
                   );

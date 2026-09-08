@@ -37,11 +37,11 @@ class SkillsEditor extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               itemCount: state.skills.length,
-              onReorder: cubit.reorderSkillGroup,
+              onReorderItem: cubit.reorderSkillGroup,
               itemBuilder: (context, i) {
                 final group = state.skills[i];
                 return _SkillsCard(
-                  key: ValueKey('skill-$i-${group.category}'),
+                  key: ValueKey('skill-$i'),
                   index: i,
                   group: group,
                 );

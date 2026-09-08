@@ -19,7 +19,10 @@ void main() {
 
     test('experience bullets are preserved', () {
       final restored = CvData.fromJson(defaultCvData.toJson());
-      expect(restored.experience.first.bullets.length, 6);
+      expect(
+        restored.experience.first.bullets.length,
+        defaultCvData.experience.first.bullets.length,
+      );
       expect(
         restored.experience.first.role,
         'Senior Mobile Developer (Flutter / MAUI / React Native)',
@@ -111,8 +114,15 @@ void main() {
       expect(repo.load().personal.fullName, 'X Y');
     });
 
+    test('ProjectItem.stack round-trips through JSON and defaults to empty', () {
+      const item = ProjectItem(name: 'X', stack: ['Flutter', 'Hive']);
+      final back = ProjectItem.fromJson(item.toJson());
+      expect(back, item);
+      expect(ProjectItem.fromJson({'name': 'Y'}).stack, isEmpty);
+    });
+
     test('experience reorder moves the item', () {
-      cubit.reorderExperience(0, 2);
+      cubit.reorderExperience(0, 1);
       expect(cubit.state.experience[0].role, 'Mobile Developer (Flutter)');
       expect(
         cubit.state.experience[1].role,

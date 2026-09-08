@@ -49,6 +49,9 @@ class _AppState extends State<App> {
             theme: CvThemes.light(),
             darkTheme: CvThemes.dark(),
             themeMode: themeMode,
+            // Cross-fade colours when the visitor flips the theme toggle.
+            themeAnimationDuration: const Duration(milliseconds: 350),
+            themeAnimationCurve: Curves.easeOutCubic,
             routerConfig: _router,
           );
         },

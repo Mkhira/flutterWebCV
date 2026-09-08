@@ -27,7 +27,7 @@ void main() {
 
     // Hero copy (visible at the initial scroll offset of 0).
     expect(find.text('AVAILABLE · 2026'), findsOneWidget);
-    expect(find.text('Mohamed Khaled'), findsOneWidget);
+    expect(find.text('Mohamed'), findsOneWidget);
     expect(find.text('Khira'), findsOneWidget);
 
     // The page is now a CustomScrollView so off-screen sections are lazy.

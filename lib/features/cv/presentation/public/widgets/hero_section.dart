@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
 import '../../../../../core/widgets/responsive_container.dart';
+import '../../../../../core/widgets/social_links.dart';
 import '../../../domain/cv_data.dart';
+import '../../../domain/cv_insights.dart';
 
 /// `<section class="hero">` (HTML 1597). Mirrors `.hero*` CSS (lines 319-501):
 /// min-height 100vh, centered content, glass eyebrow with pulsing dot, giant
@@ -40,9 +42,9 @@ class _HeroSectionState extends State<HeroSection>
   bool _motionStarted = false;
 
   Animation<double> _interval(double start, double end) => CurvedAnimation(
-        parent: _reveal,
-        curve: Interval(start, end, curve: Curves.easeOutCubic),
-      );
+    parent: _reveal,
+    curve: Interval(start, end, curve: Curves.easeOutCubic),
+  );
 
   @override
   void didChangeDependencies() {
@@ -96,6 +98,18 @@ class _HeroSectionState extends State<HeroSection>
       ),
       child: Stack(
         children: [
+          // Faint engineering grid behind the hero copy. Uses the palette's
+          // canvasDot / canvasLine tokens, which the HTML reserved for this.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _GridPainter(
+                  line: palette.canvasLine,
+                  dot: palette.canvasDot,
+                ),
+              ),
+            ),
+          ),
           Center(
             child: ResponsiveContainer(
               child: Column(
@@ -113,31 +127,49 @@ class _HeroSectionState extends State<HeroSection>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _RevealLine(
-                          opacity: _interval(0.05, 0.5),
-                          child: Text(
-                            firstName,
-                            style: CvText.sans(
-                              context,
-                              size: titleSize,
-                              weight: FontWeight.w800,
-                              letterSpacing: -0.05 * titleSize,
-                            ).copyWith(height: 0.88),
+                        // One word per reveal line. At 14vw two first names
+                        // never fit side by side, and letting Flutter wrap
+                        // them would break mid-word on phones.
+                        for (final (i, line) in firstName.split(' ').indexed)
+                          _RevealLine(
+                            opacity: _interval(0.05 + 0.04 * i, 0.5 + 0.04 * i),
+                            // A single long word can exceed a phone's width
+                            // at the 72 px floor; scale it down rather than
+                            // let it break mid-word.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                line,
+                                softWrap: false,
+                                style: CvText.sans(
+                                  context,
+                                  size: titleSize,
+                                  weight: FontWeight.w800,
+                                  letterSpacing: -0.05 * titleSize,
+                                ).copyWith(height: 0.88),
+                              ),
+                            ),
                           ),
-                        ),
                         if (lastName.isNotEmpty)
                           _RevealLine(
                             opacity: _interval(0.13, 0.6),
-                            child: Text(
-                              lastName,
-                              style: CvText.display(
-                                context,
-                                size: titleSize,
-                                color: palette.accent,
-                                weight: FontWeight.w400,
-                              ).copyWith(
-                                height: 0.88,
-                                letterSpacing: -0.05 * titleSize,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                lastName,
+                                softWrap: false,
+                                style:
+                                    CvText.display(
+                                      context,
+                                      size: titleSize,
+                                      color: palette.accent,
+                                      weight: FontWeight.w400,
+                                    ).copyWith(
+                                      height: 0.88,
+                                      letterSpacing: -0.05 * titleSize,
+                                    ),
                               ),
                             ),
                           ),
@@ -166,11 +198,18 @@ class _HeroSectionState extends State<HeroSection>
                           ghost: true,
                           onPressed: () async {
                             if (cv.personal.email.isEmpty) return;
-                            await launchUrl(Uri.parse('mailto:${cv.personal.email}'));
+                            await launchUrl(
+                              Uri.parse('mailto:${cv.personal.email}'),
+                            );
                           },
                         ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 28),
+                  _FadeIn(
+                    opacity: _interval(0.65, 1.0),
+                    child: SocialLinks(personal: cv.personal, size: 38),
                   ),
                 ],
               ),
@@ -241,7 +280,7 @@ class _Eyebrow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            'Available · 2026'.toUpperCase(),
+            'Available · ${DateTime.now().year}'.toUpperCase(),
             style: CvText.mono(
               context,
               size: 11,
@@ -265,14 +304,21 @@ class _MetaRow extends StatelessWidget {
     // Icons removed in the distill pass: the icon-on-stat pattern read as
     // corporate-resume scaffolding. Mono labels carry the row alone, separated
     // by generous Wrap spacing.
+    final years = cv.yearsOfExperience;
     return Wrap(
       spacing: 32,
       runSpacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _MetaItem(text: cv.personal.location, palette: palette),
-        _MetaItem(text: cv.personal.title, palette: palette),
-        _MetaItem(text: '06+ years on Flutter', palette: palette),
+        if (cv.personal.location.isNotEmpty)
+          _MetaItem(text: cv.personal.location, palette: palette),
+        if (cv.personal.title.isNotEmpty)
+          _MetaItem(text: cv.personal.title, palette: palette),
+        if (years > 0)
+          _MetaItem(
+            text: '${years.toString().padLeft(2, '0')}+ years in mobile',
+            palette: palette,
+          ),
       ],
     );
   }
@@ -286,9 +332,10 @@ class _MetaItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // mono 12px, 0.05em, ink-dim (NOT uppercase) — preserved from the HTML.
+    // Wraps rather than truncating so long titles stay readable on phones.
     return Text(
       text,
-      overflow: TextOverflow.ellipsis,
+      softWrap: true,
       style: CvText.mono(
         context,
         size: 12,
@@ -516,4 +563,35 @@ class _FadeIn extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Subtle dotted grid: hairlines every 96 px with a dot at each crossing.
+class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.line, required this.dot});
+  final Color line;
+  final Color dot;
+
+  static const _step = 96.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linePaint = Paint()
+      ..color = line.withValues(alpha: line.a * 0.55)
+      ..strokeWidth = 1;
+    final dotPaint = Paint()..color = dot.withValues(alpha: dot.a * 0.5);
+    for (var x = _step; x < size.width; x += _step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
+    }
+    for (var y = _step; y < size.height; y += _step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+    }
+    for (var x = _step; x < size.width; x += _step) {
+      for (var y = _step; y < size.height; y += _step) {
+        canvas.drawCircle(Offset(x, y), 1.2, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.line != line || old.dot != dot;
 }

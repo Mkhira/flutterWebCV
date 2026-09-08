@@ -3,14 +3,16 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
+import '../../../../../core/widgets/glass_card.dart';
 import '../../../../../core/widgets/responsive_container.dart';
+import '../../../../../core/widgets/scroll_reveal.dart';
 import '../../../../../core/widgets/section_header.dart';
 import '../../../domain/cv_data.dart';
 
-/// `<section id="projects">` (HTML 1681). Mirrors `.project*` CSS (lines
-/// 903-1021): a 2-column grid — 200px faded number column + body column —
-/// with top borders separating each row. Collapses to a single column under
-/// 760 px wide.
+/// `<section id="projects">` (HTML 1681), reworked from editorial rows into a
+/// responsive card grid: the first project is featured full-width, the rest
+/// sit two-up on desktop and stack on phones. Each card carries its tagline,
+/// role, bullets, a tech-stack chip row, and store / repo links.
 class ProjectsSection extends StatelessWidget {
   const ProjectsSection({
     super.key,
@@ -23,7 +25,6 @@ class ProjectsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
     final visible = cv.projects.where((p) => p.visible).toList();
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.tablet;
 
@@ -42,16 +43,31 @@ class ProjectsSection extends StatelessWidget {
               trailing: '.',
             ),
             const SizedBox(height: 48),
-            // The HTML uses `border-top` on every `.project` and an extra
-            // `border-bottom` on the last one — we replicate that with a
-            // bottom-border Container around each entry plus a trailing rule.
-            for (var i = 0; i < visible.length; i++)
-              _ProjectRow(item: visible[i], index: i),
-            if (visible.isNotEmpty)
-              Container(
-                height: 1,
-                color: palette.border,
-              ),
+            LayoutBuilder(
+              builder: (context, c) {
+                const gap = 20.0;
+                final twoUp = c.maxWidth >= 760;
+                final half = (c.maxWidth - gap) / 2;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (var i = 0; i < visible.length; i++)
+                      SizedBox(
+                        width: (twoUp && i > 0) ? half : c.maxWidth,
+                        child: ScrollReveal(
+                          delay: Duration(milliseconds: 60 * (i % 2)),
+                          child: _ProjectCard(
+                            item: visible[i],
+                            index: i,
+                            featured: i == 0,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -59,153 +75,187 @@ class ProjectsSection extends StatelessWidget {
   }
 }
 
-class _ProjectRow extends StatelessWidget {
-  const _ProjectRow({required this.item, required this.index});
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({
+    required this.item,
+    required this.index,
+    required this.featured,
+  });
+
   final ProjectItem item;
   final int index;
+  final bool featured;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final width = MediaQuery.sizeOf(context).width;
-    final isMobile = width < 760;
-    final nameSize = (width * 0.05).clamp(36.0, 64.0).toDouble();
+    final isMobile = width < 640;
+    final nameSize = featured
+        ? (width * 0.04).clamp(32.0, 56.0).toDouble()
+        : (width * 0.024).clamp(26.0, 34.0).toDouble();
 
-    final number = Text(
-      (index + 1).toString().padLeft(2, '0'),
-      // 96 px sans 800, color bg-3 — the faint "watermark" digit from the HTML.
-      style: CvText.sans(
-        context,
-        size: 96,
-        weight: FontWeight.w800,
-        letterSpacing: -0.05 * 96,
-        color: palette.bg3,
-      ),
-    );
+    final links = <(IconData, String, String)>[
+      if (item.iosUrl.isNotEmpty) (Icons.phone_iphone, 'iOS', item.iosUrl),
+      if (item.androidUrl.isNotEmpty) (Icons.android, 'Android', item.androidUrl),
+      if (item.linkUrl.isNotEmpty) (Icons.link, _linkLabel(item.linkUrl), item.linkUrl),
+    ];
 
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (item.tagline.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: palette.signalSoft,
-              borderRadius: BorderRadius.circular(CvRadii.pill),
-              border: Border.all(color: palette.signalBorder),
-            ),
-            // signalInk instead of signal: light theme signal on signalSoft
-            // wash falls below WCAG AA (4.0:1); signalInk is a darker brick in
-            // light and unchanged in dark, both clearly above 4.5:1.
-            child: Text(
-              item.tagline.toUpperCase(),
-              style: CvText.mono(
-                context,
-                size: 10,
-                letterSpacing: 0.2 * 10,
-                color: palette.signalInk,
+    return GlassCard(
+      hoverLift: true,
+      radius: CvRadii.lg,
+      padding: EdgeInsets.all(isMobile ? 24 : (featured ? 40 : 28)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top row: faint index on the left, tagline pill on the right.
+          Row(
+            children: [
+              Text(
+                'P/${(index + 1).toString().padLeft(2, '0')}',
+                style: CvText.mono(
+                  context,
+                  size: 10,
+                  letterSpacing: 0.2 * 10,
+                  color: palette.inkFaint,
+                ),
               ),
+              const Spacer(),
+              if (item.tagline.isNotEmpty) _TaglinePill(text: item.tagline),
+            ],
+          ),
+          SizedBox(height: featured ? 28 : 20),
+          Semantics(
+            header: true,
+            headingLevel: 3,
+            child: Text(
+              item.name,
+              style: CvText.sans(
+                context,
+                size: nameSize,
+                weight: FontWeight.w700,
+                letterSpacing: -0.035 * nameSize,
+              ).copyWith(height: 1.0),
             ),
           ),
-        Semantics(
-          header: true,
-          headingLevel: 3,
-          child: Text(
-            item.name,
-            style: CvText.sans(
-              context,
-              size: nameSize,
-              weight: FontWeight.w700,
-              letterSpacing: -0.04 * nameSize,
-            ).copyWith(height: 1.0),
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (item.role.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: Text(
+          if (item.role.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
               item.role.toUpperCase(),
               style: CvText.mono(
                 context,
-                size: 12,
-                letterSpacing: 0.1 * 12,
+                size: 11,
+                letterSpacing: 0.1 * 11,
                 color: palette.inkDim,
               ),
             ),
-          ),
-        // Bullets — 15px ink-dim with an accent → arrow prefix, capped at
-        // ~60ch like .project-bullets in the HTML.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 60 * 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final b in item.bullets) _ArrowBullet(text: b),
-            ],
-          ),
-        ),
-        if (item.iosUrl.isNotEmpty ||
-            item.androidUrl.isNotEmpty ||
-            item.linkUrl.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              if (item.iosUrl.isNotEmpty)
-                _ProjectLink(icon: Icons.phone_iphone, label: 'iOS', url: item.iosUrl),
-              if (item.androidUrl.isNotEmpty)
-                _ProjectLink(icon: Icons.android, label: 'Android', url: item.androidUrl),
-              if (item.linkUrl.isNotEmpty)
-                _ProjectLink(icon: Icons.link, label: 'Link', url: item.linkUrl),
-            ],
-          ),
+          ],
+          if (item.bullets.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: featured ? 72 * 8.0 : 600),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < item.bullets.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i == item.bullets.length - 1 ? 0 : 12,
+                      ),
+                      child: Text(
+                        item.bullets[i],
+                        style: CvText.sans(
+                          context,
+                          size: featured ? 15.5 : 14.5,
+                          color: palette.inkDim,
+                        ).copyWith(height: 1.65),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (item.stack.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final s in item.stack) _StackChip(text: s)],
+            ),
+          ],
+          if (links.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final (icon, label, url) in links)
+                  _ProjectLink(icon: icon, label: label, url: url),
+              ],
+            ),
+          ],
         ],
-      ],
-    );
-
-    final row = isMobile
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [number, const SizedBox(height: 16), body],
-          )
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 200, child: number),
-              const SizedBox(width: 48),
-              Expanded(child: body),
-            ],
-          );
-
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: palette.border)),
       ),
-      padding: EdgeInsets.symmetric(vertical: isMobile ? 40 : 56),
-      child: row,
     );
+  }
+
+  static String _linkLabel(String url) {
+    final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+    if (host.contains('pub.dev')) return 'pub.dev';
+    if (host.contains('github.com')) return 'GitHub';
+    if (host.contains('gitlab.com')) return 'GitLab';
+    return 'Link';
   }
 }
 
-class _ArrowBullet extends StatelessWidget {
-  const _ArrowBullet({required this.text});
+class _TaglinePill extends StatelessWidget {
+  const _TaglinePill({required this.text});
   final String text;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    // Marker dropped in the distill pass: a repeated accent arrow before every
-    // bullet across three projects was visual ritual. Each bullet is now a
-    // short paragraph; the bottom margin alone separates them.
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: palette.signalSoft,
+        borderRadius: BorderRadius.circular(CvRadii.pill),
+        border: Border.all(color: palette.signalBorder),
+      ),
+      // signalInk instead of signal: light theme signal on signalSoft wash
+      // falls below WCAG AA (4.0:1); signalInk is a darker brick in light and
+      // unchanged in dark, both clearly above 4.5:1.
+      child: Text(
+        text.toUpperCase(),
+        style: CvText.mono(
+          context,
+          size: 10,
+          letterSpacing: 0.2 * 10,
+          color: palette.signalInk,
+        ),
+      ),
+    );
+  }
+}
+
+/// Accent-tinted mono chip for one technology on the project.
+class _StackChip extends StatelessWidget {
+  const _StackChip({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: palette.accentFaint,
+        borderRadius: BorderRadius.circular(CvRadii.pill),
+        border: Border.all(color: palette.accentTagBorder),
+      ),
       child: Text(
         text,
-        style: CvText.sans(context, size: 15, color: palette.inkDim)
-            .copyWith(height: 1.65),
+        style: CvText.mono(context, size: 10.5, color: palette.accent2),
       ),
     );
   }
@@ -289,6 +339,8 @@ class _ProjectLinkState extends State<_ProjectLink> {
                     color: fg,
                   ),
                 ),
+                const SizedBox(width: 6),
+                Icon(Icons.arrow_outward_rounded, size: 12, color: fg),
               ],
             ),
           ),
