@@ -1,7 +1,7 @@
 # Mohamed Khaled Khira — CV site
 
 Flutter web app that renders the public CV at
-<https://mohamed-khira-cv.web.app> and includes a password-protected
+<https://mkhira.com> (GitHub Pages; Firebase Hosting mirror at <https://mohamed-khira-cv.web.app>) and includes a password-protected
 dashboard for editing it in place.
 
 ## Architecture
