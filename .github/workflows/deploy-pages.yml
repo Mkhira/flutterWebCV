@@ -52,3 +52,41 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Mirror the site to the older public URL https://mkhira.github.io/MyPortfolio/
+  # by pushing a /MyPortfolio/-based build to that repo's main branch, which
+  # its (legacy) Pages config serves directly.
+  portfolio:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.1
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build web --release --base-href "/MyPortfolio/"
+      - run: cp build/web/index.html build/web/404.html && touch build/web/.nojekyll
+
+      - name: Push build to Mkhira/MyPortfolio
+        env:
+          DEPLOY_KEY: ${{ secrets.MYPORTFOLIO_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
+          git clone --depth 1 git@github.com:Mkhira/MyPortfolio.git target
+          find target -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R build/web/. target/
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Publish CV build from flutterWebCV ${GITHUB_SHA::7}"
+          git push origin HEAD:main
