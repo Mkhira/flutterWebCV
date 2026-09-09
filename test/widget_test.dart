@@ -48,7 +48,7 @@ void main() {
       findsWidgets,
     );
     await dragUntil('Mobile Development'); // skills category
-    expect(find.text('Mobile Development'), findsWidgets);
+    expect(find.text('Core Mobile Engineering'), findsWidgets);
     await dragUntil('ZAKATY'); // project
     expect(find.text('ZAKATY'), findsWidgets);
     await dragUntil('Arabic'); // language
@@ -72,30 +72,52 @@ void main() {
 
     expect(prefs.getString('cv_theme'), isNull);
 
-    // Tooltip is now state-aware: on dark default it advertises the next action.
-    await tester.tap(find.byTooltip('Switch to light theme'));
+    // Tooltip is state-aware: on the light default it advertises dark.
+    await tester.tap(find.byTooltip('Switch to dark theme'));
     await tester.pump();
-    expect(prefs.getString('cv_theme'), 'light');
+    expect(prefs.getString('cv_theme'), 'dark');
+  });
+
+  test('ThemeCubit defaults to light when nothing is stored', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    expect(ThemeCubit(prefs).state, ThemeMode.light);
   });
 
   test('ThemeCubit loads stored theme on construction', () async {
-    SharedPreferences.setMockInitialValues({'cv_theme': 'light'});
+    SharedPreferences.setMockInitialValues({'cv_theme': 'dark'});
     final prefs = await SharedPreferences.getInstance();
     final cubit = ThemeCubit(prefs);
-    expect(cubit.state, ThemeMode.light);
+    expect(cubit.state, ThemeMode.dark);
   });
 
-  test('ThemeCubit toggle persists "light" then "dark" round-trip', () async {
+  test('ThemeCubit toggle persists "dark" then "light" round-trip', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final cubit = ThemeCubit(prefs);
 
-    expect(cubit.state, ThemeMode.dark);
-    await cubit.toggle();
     expect(cubit.state, ThemeMode.light);
-    expect(prefs.getString('cv_theme'), 'light');
     await cubit.toggle();
     expect(cubit.state, ThemeMode.dark);
     expect(prefs.getString('cv_theme'), 'dark');
+    await cubit.toggle();
+    expect(cubit.state, ThemeMode.light);
+    expect(prefs.getString('cv_theme'), 'light');
+  });
+
+  testWidgets('Hero exposes a Download CV action and the expertise ticker',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(App(prefs: prefs));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.text('DOWNLOAD CV'), findsOneWidget);
+    // Marquee renders each phrase twice (seamless loop).
+    expect(find.text('FLUTTER & DART'), findsNWidgets(2));
   });
 }

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/design_tokens.dart';
+import '../../bloc/cv_cubit.dart';
 import 'dashboard_section.dart';
 import 'widgets/dashboard_sidebar.dart';
+import 'widgets/sync_status_badge.dart';
 import 'widgets/education_editor.dart';
 import 'widgets/experience_editor.dart';
 import 'widgets/languages_editor.dart';
@@ -12,6 +15,7 @@ import 'widgets/profile_editor.dart';
 import 'widgets/projects_editor.dart';
 import 'widgets/publications_editor.dart';
 import 'widgets/settings_editor.dart';
+import 'widgets/site_copy_editor.dart';
 import 'widgets/skills_editor.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -24,12 +28,22 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   DashboardSection _active = DashboardSection.personal;
 
+  Future<void> _exit() async {
+    // Push any debounced edit to the cloud before leaving the editor.
+    final cv = context.read<CvCubit>();
+    final router = GoRouter.of(context);
+    await cv.flush();
+    router.go('/');
+  }
+
   Widget _editor() {
     switch (_active) {
       case DashboardSection.personal:
         return const PersonalEditor();
       case DashboardSection.summary:
         return const ProfileEditor();
+      case DashboardSection.siteCopy:
+        return const SiteCopyEditor();
       case DashboardSection.experience:
         return const ExperienceEditor();
       case DashboardSection.skills:
@@ -59,7 +73,17 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 880),
-        child: _editor(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Align(
+              alignment: Alignment.centerRight,
+              child: SyncStatusBadge(),
+            ),
+            const SizedBox(height: 12),
+            _editor(),
+          ],
+        ),
       ),
     );
 
@@ -71,7 +95,7 @@ class _DashboardPageState extends State<DashboardPage> {
             DashboardSidebar(
               active: _active,
               onSelect: (s) => setState(() => _active = s),
-              onExit: () => context.go('/'),
+              onExit: _exit,
             ),
             Expanded(child: main),
           ],
@@ -84,7 +108,7 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, size: 18),
-          onPressed: () => context.go('/'),
+          onPressed: _exit,
           tooltip: 'Back to site',
         ),
         title: Text(_active.label),

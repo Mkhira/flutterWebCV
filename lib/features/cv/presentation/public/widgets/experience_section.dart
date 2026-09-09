@@ -35,12 +35,9 @@ class ExperienceSection extends StatelessWidget {
         children: [
           // Header lives inside the normal container width.
           ResponsiveContainer(
-            child: const SectionHeader(
+            child: SectionHeader.fromCopy(
               number: '02',
-              label: 'Experience',
-              title: "Where I've ",
-              italicWord: 'shipped',
-              trailing: '.',
+              copy: cv.siteCopy.experience,
             ),
           ),
           const SizedBox(height: 48),
@@ -65,6 +62,7 @@ class ExperienceSection extends StatelessWidget {
                             item: visible[i],
                             index: i,
                             total: visible.length,
+                            copy: cv.siteCopy,
                           ),
                         ),
                       ),
@@ -153,11 +151,13 @@ class _ExperienceCard extends StatefulWidget {
     required this.item,
     required this.index,
     required this.total,
+    required this.copy,
   });
 
   final ExperienceItem item;
   final int index;
   final int total;
+  final SiteCopy copy;
 
   @override
   State<_ExperienceCard> createState() => _ExperienceCardState();
@@ -178,6 +178,10 @@ class _ExperienceCardState extends State<_ExperienceCard> {
     final isTablet = width < 760;
     final titleSize = (width * 0.032).clamp(24.0, 38.0).toDouble();
     final isCurrent = item.endDate.trim().toLowerCase() == 'present';
+    final counter = widget.copy.experienceCounter
+        .replaceAll('{n}', (index + 1).toString().padLeft(2, '0'))
+        .replaceAll('{total}', total.toString())
+        .trim();
 
     final pad = isCompact
         ? const EdgeInsets.symmetric(horizontal: 24, vertical: 28)
@@ -215,12 +219,13 @@ class _ExperienceCardState extends State<_ExperienceCard> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _CardTag(
-                      label:
-                          'NO. ${(index + 1).toString().padLeft(2, '0')} · $total TOTAL',
-                      palette: palette,
-                    ),
-                    if (isCurrent) _CurrentTag(palette: palette),
+                    if (counter.isNotEmpty)
+                      _CardTag(label: counter, palette: palette),
+                    if (isCurrent && widget.copy.experienceCurrentLabel.trim().isNotEmpty)
+                      _CurrentTag(
+                        palette: palette,
+                        label: widget.copy.experienceCurrentLabel,
+                      ),
                   ],
                 ),
                 Text(
@@ -302,8 +307,9 @@ class _CardTag extends StatelessWidget {
 
 /// "NOW" pill for the role whose end date is "Present".
 class _CurrentTag extends StatelessWidget {
-  const _CurrentTag({required this.palette});
+  const _CurrentTag({required this.palette, required this.label});
   final CvPalette palette;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -315,7 +321,7 @@ class _CurrentTag extends StatelessWidget {
         border: Border.all(color: palette.signalBorder),
       ),
       child: Text(
-        'NOW',
+        label,
         style: CvText.mono(
           context,
           size: 10,

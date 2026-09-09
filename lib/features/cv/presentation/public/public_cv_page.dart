@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/design_tokens.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../auth/bloc/auth_cubit.dart';
 import '../../../auth/presentation/password_dialog.dart';
 import '../../bloc/cv_cubit.dart';
 import '../../docx/docx_share_helper.dart';
@@ -13,6 +14,7 @@ import 'widgets/archive_section.dart';
 import 'widgets/cta_section.dart';
 import 'widgets/edit_fab.dart';
 import 'widgets/experience_section.dart';
+import 'widgets/expertise_strip.dart';
 import 'widgets/hero_section.dart';
 import 'widgets/mesh_background.dart';
 import 'widgets/projects_section.dart';
@@ -81,8 +83,11 @@ class _PublicCvPageState extends State<PublicCvPage> {
   }
 
   Future<void> _onEdit() async {
-    final unlocked = await showPasswordDialog(context);
-    if (!unlocked || !mounted) return;
+    // A restored Firebase session skips the dialog entirely.
+    if (!context.read<AuthCubit>().state.unlocked) {
+      final unlocked = await showPasswordDialog(context);
+      if (!unlocked || !mounted) return;
+    }
     context.go('/dashboard');
   }
 
@@ -112,7 +117,9 @@ class _PublicCvPageState extends State<PublicCvPage> {
                         cv: cv,
                         onViewProjects: () =>
                             _anchors.scrollTo(_anchors.projects),
+                        onDownloadCv: _onDownloadDocx,
                       ),
+                      ExpertiseStrip(cv: cv),
                       ScrollReveal(
                         child: AboutSection(cv: cv, anchorKey: _anchors.about),
                       ),

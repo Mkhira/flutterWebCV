@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The published CV lives in a single document: site/cv.
+    // Anyone can read it; only the site owner's Firebase Auth account can
+    // write it. The document is a JSON string plus metadata, so writes are
+    // also bounded in size to keep abuse from a leaked session cheap.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.uid == 'qFPgbXDiLeey2t4TnTqP6TWlGio1';
+    }
+    function validCvDoc() {
+      return request.resource.data.keys().hasOnly(['json', 'updatedAt', 'schemaVersion'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 900000
+        && request.resource.data.schemaVersion is int;
+    }
+    match /site/cv {
+      allow read: if true;
+      allow write: if isOwner() && validCvDoc();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -4,9 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
+import '../../../../../core/widgets/accent_markup.dart';
 import '../../../../../core/widgets/responsive_container.dart';
 import '../../../../../core/widgets/social_links.dart';
 import '../../../domain/cv_data.dart';
+import '../../../domain/cv_insights.dart';
 
 /// `<section class="cta">` (HTML 1712): "Let's build something." pull-quote,
 /// email + phone buttons, a one-tap copy-email action, and the social row.
@@ -38,6 +40,22 @@ class CtaSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.tablet;
+    final copy = cv.siteCopy;
+    final eyebrow = resolveCopyTokens(
+      copy.ctaEyebrow,
+      years: cv.yearsOfExperience,
+    );
+    final title = resolveCopyTokens(copy.ctaTitle, years: cv.yearsOfExperience);
+    final titleSans = CvText.sans(
+      context,
+      size: isMobile ? 36 : 64,
+      weight: FontWeight.w500,
+    );
+    final titleAccent = CvText.display(
+      context,
+      size: isMobile ? 40 : 72,
+      color: palette.accent,
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: isMobile ? 80 : 140),
@@ -55,30 +73,31 @@ class CtaSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                'OPEN TO SENIOR MOBILE ROLES · REMOTE OR RIYADH',
-                textAlign: TextAlign.center,
-                style: CvText.mono(context, color: palette.accent),
-              ),
-              const SizedBox(height: 20),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: "Let's ",
-                    style: CvText.sans(context, size: isMobile ? 36 : 64, weight: FontWeight.w500),
+              if (eyebrow.trim().isNotEmpty) ...[
+                Text(
+                  eyebrow.toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: CvText.mono(context, color: palette.accent),
+                ),
+                const SizedBox(height: 20),
+              ],
+              if (title.trim().isNotEmpty) ...[
+                Semantics(
+                  header: true,
+                  headingLevel: 2,
+                  label: stripAccentMarkup(title),
+                  excludeSemantics: true,
+                  child: Text.rich(
+                    accentMarkupSpan(
+                      title,
+                      plain: titleSans,
+                      accent: titleAccent,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  TextSpan(
-                    text: 'build',
-                    style: CvText.display(context, size: isMobile ? 40 : 72, color: palette.accent),
-                  ),
-                  TextSpan(
-                    text: ' something.',
-                    style: CvText.sans(context, size: isMobile ? 36 : 64, weight: FontWeight.w500),
-                  ),
-                ]),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
+                ),
+                const SizedBox(height: 32),
+              ],
               Wrap(
                 spacing: 12,
                 runSpacing: 12,

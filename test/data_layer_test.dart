@@ -29,6 +29,83 @@ void main() {
       );
     });
 
+    test('expertise round-trips and is optional in older exports', () {
+      expect(defaultCvData.expertise, isNotEmpty);
+      final restored = CvData.fromJson(defaultCvData.toJson());
+      expect(restored.expertise, defaultCvData.expertise);
+      final legacy = CvData.fromJson({'personal': {}, 'experience': []});
+      expect(legacy.expertise, isEmpty);
+    });
+
+    test('siteCopy round-trips, and older exports get the default wording', () {
+      final restored = CvData.fromJson(defaultCvData.toJson());
+      expect(restored.siteCopy, defaultCvData.siteCopy);
+      expect(restored.siteCopy, SiteCopy.defaults);
+
+      final legacy = CvData.fromJson({'personal': {}, 'experience': []});
+      expect(legacy.siteCopy.about.italicWord, 'mobile experiences');
+      expect(legacy.siteCopy.heroPrimaryCta, 'View Projects');
+
+      // Partial siteCopy: only the overridden key changes.
+      final partial = CvData.fromJson({
+        'personal': {},
+        'experience': [],
+        'siteCopy': {
+          'ctaTitle': 'Say *hi*.',
+          'sections': {'projects': {'italicWord': 'builds'}},
+        },
+      });
+      expect(partial.siteCopy.ctaTitle, 'Say *hi*.');
+      expect(partial.siteCopy.projects.italicWord, 'builds');
+      expect(partial.siteCopy.projects.title, 'Selected ');
+      expect(partial.siteCopy.heroEyebrow, SiteCopy.defaults.heroEyebrow);
+    });
+
+    test('SiteCopy.setField addresses scalars and dotted section fields', () {
+      final c = SiteCopy.defaults
+          .setField('heroEyebrow', 'Hiring? {year}')
+          .setField('skills.label', 'Toolbox')
+          .setField('nope', 'ignored');
+      expect(c.heroEyebrow, 'Hiring? {year}');
+      expect(c.field('skills.label'), 'Toolbox');
+      expect(c.skills.title, 'My ');
+      expect(c.field('nope'), '');
+    });
+
+    test('every scalar key round-trips through field/setField/JSON', () {
+      var c = SiteCopy.defaults;
+      for (final k in SiteCopy.scalarKeys) {
+        c = c.setField(k, 'v:$k');
+      }
+      for (final k in SiteCopy.scalarKeys) {
+        expect(c.field(k), 'v:$k', reason: k);
+      }
+      final restored = SiteCopy.fromJson(c.toJson());
+      expect(restored, c);
+      // New chrome labels have non-empty defaults and survive older exports.
+      final legacy = SiteCopy.fromJson({'heroEyebrow': 'x'});
+      expect(legacy.footerCopyright, '© {year} {name}');
+      expect(legacy.experienceCounter, 'NO. {n} · {total} TOTAL');
+      expect(legacy.projectIosLabel, 'iOS');
+    });
+
+    test('copy tokens and accent markup resolve', () {
+      expect(
+        resolveCopyTokens('*{years}* yrs · {year}', years: 6, year: 2026),
+        '*06* yrs · 2026',
+      );
+      expect(
+        resolveCopyTokens('© {year} {name}', years: 1, year: 2026, name: 'Jane'),
+        '© 2026 Jane',
+      );
+      final segs = parseAccentMarkup("Let's *build* something.");
+      expect(segs.map((s) => s.text).toList(), ["Let's ", 'build', ' something.']);
+      expect(segs.map((s) => s.accent).toList(), [false, true, false]);
+      expect(stripAccentMarkup('a *b* c'), 'a b c');
+      // Unbalanced asterisks stay literal.
+      expect(parseAccentMarkup('5* rating').single.text, '5* rating');
+    });
+
     test('PersonalInfo.fromJson tolerates missing optional fields', () {
       final p = PersonalInfo.fromJson({'fullName': 'Jane'});
       expect(p.fullName, 'Jane');
@@ -115,10 +192,11 @@ void main() {
     });
 
     test('ProjectItem.stack round-trips through JSON and defaults to empty', () {
-      const item = ProjectItem(name: 'X', stack: ['Flutter', 'Hive']);
+      const item = ProjectItem(name: 'X', repoUrl: 'https://github.com/x/y', stack: ['Flutter', 'Hive']);
       final back = ProjectItem.fromJson(item.toJson());
       expect(back, item);
       expect(ProjectItem.fromJson({'name': 'Y'}).stack, isEmpty);
+      expect(ProjectItem.fromJson({'name': 'Y'}).repoUrl, '');
     });
 
     test('experience reorder moves the item', () {
@@ -142,6 +220,11 @@ void main() {
       expect(cubit.state.experience[start].visible, false);
       cubit.removeExperience(start);
       expect(cubit.state.experience.length, start);
+    });
+
+    test('updateExpertise trims and drops blank lines', () {
+      cubit.updateExpertise(['  Flutter & Dart ', '', '   ', 'Testing & CI/CD']);
+      expect(cubit.state.expertise, ['Flutter & Dart', 'Testing & CI/CD']);
     });
 
     test('resetToDefaults restores seed data', () {

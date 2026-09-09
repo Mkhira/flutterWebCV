@@ -19,22 +19,23 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Mohamed Khaled Khira — Senior Flutter Developer | Cross-platform Mobile Engineer. Nearly 6 years of Flutter, .NET MAUI, and React Native, shipping production apps for government and enterprise clients.">
-  <meta name="theme-color" content="#0e2233">
-  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Mohamed Khaled Khira — Senior Flutter Engineer | Mobile Architecture | AI-Assisted Engineering. Nearly 6 years of Flutter, .NET MAUI, and React Native, shipping production apps for government and enterprise clients.">
+  <meta name="theme-color" content="#f9f7f7">
+  <meta name="color-scheme" content="light dark">
 
   <!-- Open Graph / social previews -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mohamed Khaled Khira — Senior Flutter Developer">
+  <meta property="og:title" content="Mohamed Khaled Khira — Senior Flutter Engineer">
   <meta property="og:description" content="Flutter, .NET MAUI, React Native. Clean Architecture, BLoC, offline-first. Author of mk_smart_search on pub.dev.">
+  <meta property="og:url" content="https://mohamed-khira-cv.web.app/">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Mohamed Khaled Khira — Senior Flutter Developer">
+  <meta name="twitter:title" content="Mohamed Khaled Khira — Senior Flutter Engineer">
   <meta name="twitter:description" content="Flutter, .NET MAUI, React Native. Clean Architecture, BLoC, offline-first. Author of mk_smart_search on pub.dev.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Mohamed Khaled Khira">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -45,30 +46,69 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Mohamed Khaled Khira — Senior Flutter Developer</title>
+  <title>Mohamed Khaled Khira — Senior Flutter Engineer</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="canonical" href="https://mohamed-khira-cv.web.app/">
+
+  <!-- Structured data so search engines and link previews read this as a
+       person's professional profile rather than a generic web app. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Mohamed Khaled Khira",
+    "jobTitle": "Senior Flutter Engineer",
+    "description": "Senior Flutter Engineer | Mobile Architecture | AI-Assisted Engineering. Nearly 6 years of Flutter, .NET MAUI, and React Native for government and enterprise clients.",
+    "email": "mailto:khaledkhaira@gmail.com",
+    "telephone": "+966550493860",
+    "url": "https://mohamed-khira-cv.web.app/",
+    "address": { "@type": "PostalAddress", "addressLocality": "Riyadh", "addressCountry": "SA" },
+    "sameAs": [
+      "https://github.com/Mkhira",
+      "https://www.linkedin.com/in/mohamed-khaled-058719197/",
+      "https://pub.dev/packages/mk_smart_search"
+    ],
+    "knowsAbout": ["Flutter", "Dart", "Clean Architecture", "BLoC", "Offline-first", ".NET MAUI", "React Native", "AI-assisted engineering"],
+    "alumniOf": { "@type": "CollegeOrUniversity", "name": "Menofia University" }
+  }
+  </script>
 
   <style>
-    /* Match the Flutter dark theme background so the first paint doesn't flash
-       white. Overridden by the Flutter renderer once the app boots. */
-    html, body { background: #0e2233; margin: 0; padding: 0; }
+    /* Match the Flutter light theme background (the default) so the first
+       paint doesn't flash. Visitors who chose dark get the navy shell instead
+       via the inline script below, before the splash is ever painted. */
+    html, body { background: #f9f7f7; margin: 0; padding: 0; }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #0e2233; }
     /* Minimal boot splash: monogram + pulsing rule. Removed by the app once
        the first Flutter frame is on screen (see lib/app/boot.dart). */
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 18px;
-      background: #0e2233; color: #eaf6f9; z-index: 9999;
+      background: #f9f7f7; color: #112d4e; z-index: 9999;
       font: 600 13px/1 ui-monospace, "JetBrains Mono", Menlo, monospace;
       letter-spacing: 0.24em; transition: opacity .35s ease-out;
     }
     #splash.hide { opacity: 0; pointer-events: none; }
-    #splash .rule { width: 56px; height: 1px; background: #2bd9c4; opacity: .9;
+    html[data-theme="dark"] #splash { background: #0e2233; color: #eaf6f9; }
+    #splash .rule { width: 56px; height: 1px; background: #3f72af; opacity: .9;
       animation: splash-pulse 1.4s ease-in-out infinite; }
+    html[data-theme="dark"] #splash .rule { background: #2bd9c4; }
     @keyframes splash-pulse { 0%,100% { transform: scaleX(.3); opacity: .35 } 50% { transform: scaleX(1); opacity: 1 } }
     @media (prefers-reduced-motion: reduce) { #splash .rule { animation: none } }
   </style>
 </head>
 <body>
+  <!-- Returning visitors who chose dark: paint the navy shell before the
+       splash renders. Reads the same `cv_theme` key the Flutter app persists
+       through shared_preferences (stored as `flutter.cv_theme`). -->
+  <script>
+    try {
+      var t = localStorage.getItem('flutter.cv_theme');
+      if (t && t.replace(/"/g, '') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch (e) {}
+  </script>
   <div id="splash" aria-hidden="true"><span>MK</span><div class="rule"></div></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>

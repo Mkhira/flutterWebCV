@@ -17,10 +17,16 @@ class HeroSection extends StatefulWidget {
     super.key,
     required this.cv,
     required this.onViewProjects,
+    this.onDownloadCv,
   });
 
   final CvData cv;
   final VoidCallback onViewProjects;
+
+  /// Triggers the DOCX export. Recruiters land on the hero looking for the
+  /// résumé, so the download sits next to the primary CTA and not only in
+  /// the nav bar.
+  final VoidCallback? onDownloadCv;
 
   @override
   State<HeroSection> createState() => _HeroSectionState();
@@ -79,6 +85,7 @@ class _HeroSectionState extends State<HeroSection>
     final isCompact = size < 640;
 
     final cv = widget.cv;
+    final copy = cv.siteCopy;
     final parts = cv.personal.fullName.trim().split(' ');
     final firstName = parts.length > 1
         ? parts.sublist(0, parts.length - 1).join(' ')
@@ -116,8 +123,17 @@ class _HeroSectionState extends State<HeroSection>
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Eyebrow(palette: palette, pulse: _pulse),
-                  const SizedBox(height: 32),
+                  if (copy.heroEyebrow.trim().isNotEmpty) ...[
+                    _Eyebrow(
+                      palette: palette,
+                      pulse: _pulse,
+                      text: resolveCopyTokens(
+                        copy.heroEyebrow,
+                        years: cv.yearsOfExperience,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
                   // .hero-title — split first / last name into two reveal lines.
                   // Semantically a single H1 carrying the full name.
                   Semantics(
@@ -187,22 +203,34 @@ class _HeroSectionState extends State<HeroSection>
                     child: Wrap(
                       spacing: 12,
                       runSpacing: 12,
+                      // Each button is dashboard-editable; a blank label
+                      // removes the button.
                       children: [
-                        _HeroCta(
-                          label: 'View Projects',
-                          icon: Icons.arrow_forward,
-                          onPressed: widget.onViewProjects,
-                        ),
-                        _HeroCta(
-                          label: 'Get in Touch',
-                          ghost: true,
-                          onPressed: () async {
-                            if (cv.personal.email.isEmpty) return;
-                            await launchUrl(
-                              Uri.parse('mailto:${cv.personal.email}'),
-                            );
-                          },
-                        ),
+                        if (copy.heroPrimaryCta.trim().isNotEmpty)
+                          _HeroCta(
+                            label: copy.heroPrimaryCta,
+                            icon: Icons.arrow_forward,
+                            onPressed: widget.onViewProjects,
+                          ),
+                        if (copy.heroContactCta.trim().isNotEmpty)
+                          _HeroCta(
+                            label: copy.heroContactCta,
+                            ghost: true,
+                            onPressed: () async {
+                              if (cv.personal.email.isEmpty) return;
+                              await launchUrl(
+                                Uri.parse('mailto:${cv.personal.email}'),
+                              );
+                            },
+                          ),
+                        if (widget.onDownloadCv != null &&
+                            copy.heroDownloadCta.trim().isNotEmpty)
+                          _HeroCta(
+                            label: copy.heroDownloadCta,
+                            icon: Icons.arrow_downward,
+                            ghost: true,
+                            onPressed: widget.onDownloadCv!,
+                          ),
                       ],
                     ),
                   ),
@@ -216,15 +244,19 @@ class _HeroSectionState extends State<HeroSection>
             ),
           ),
           // .scroll-cue — absolute bottom-left. Hidden on short viewports
-          // (landscape phones, split-screen tablets) where it would overlap the
-          // hero meta row or the CTA buttons.
-          if (viewportH >= 700)
+          // (landscape phones, split-screen tablets) and on phone widths,
+          // where the stacked CTAs push the social row down into the cue's
+          // corner and the page obviously scrolls anyway.
+          if (!isCompact && viewportH >= 700)
             Positioned(
               left: isCompact ? 20 : 32,
               bottom: isCompact ? 20 : 32,
               child: _FadeIn(
                 opacity: _interval(0.8, 1.0),
-                child: _ScrollCue(palette: palette),
+                child: _ScrollCue(
+                  palette: palette,
+                  label: cv.siteCopy.heroScrollLabel,
+                ),
               ),
             ),
         ],
@@ -234,9 +266,14 @@ class _HeroSectionState extends State<HeroSection>
 }
 
 class _Eyebrow extends StatelessWidget {
-  const _Eyebrow({required this.palette, required this.pulse});
+  const _Eyebrow({
+    required this.palette,
+    required this.pulse,
+    required this.text,
+  });
   final CvPalette palette;
   final AnimationController pulse;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +317,7 @@ class _Eyebrow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Text(
-            'Available · ${DateTime.now().year}'.toUpperCase(),
+            text.toUpperCase(),
             style: CvText.mono(
               context,
               size: 11,
@@ -314,9 +351,13 @@ class _MetaRow extends StatelessWidget {
           _MetaItem(text: cv.personal.location, palette: palette),
         if (cv.personal.title.isNotEmpty)
           _MetaItem(text: cv.personal.title, palette: palette),
-        if (years > 0)
+        if (years > 0 && cv.siteCopy.heroYearsLabel.trim().isNotEmpty)
           _MetaItem(
-            text: '${years.toString().padLeft(2, '0')}+ years in mobile',
+            text: resolveCopyTokens(
+              cv.siteCopy.heroYearsLabel,
+              years: years,
+              name: cv.personal.fullName,
+            ),
             palette: palette,
           ),
       ],
@@ -450,8 +491,9 @@ class _HeroCtaState extends State<_HeroCta> {
 }
 
 class _ScrollCue extends StatefulWidget {
-  const _ScrollCue({required this.palette});
+  const _ScrollCue({required this.palette, required this.label});
   final CvPalette palette;
+  final String label;
 
   @override
   State<_ScrollCue> createState() => _ScrollCueState();
@@ -491,7 +533,7 @@ class _ScrollCueState extends State<_ScrollCue>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'SCROLL',
+          widget.label,
           style: CvText.mono(
             context,
             size: 10,

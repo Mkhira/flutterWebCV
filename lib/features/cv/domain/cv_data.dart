@@ -1,5 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+import 'site_copy.dart';
+
+export 'site_copy.dart';
+
 /// Immutable representation of the entire CV. JSON field names mirror the
 /// HTML version's `DEFAULT_DATA` shape exactly so JSON exported from the HTML
 /// app (`cv_data_v7`) round-trips into the Flutter app and vice versa.
@@ -185,6 +189,7 @@ class ProjectItem extends Equatable {
     this.iosUrl = '',
     this.androidUrl = '',
     this.linkUrl = '',
+    this.repoUrl = '',
     this.bullets = const [],
     this.stack = const [],
     this.visible = true,
@@ -196,6 +201,9 @@ class ProjectItem extends Equatable {
   final String iosUrl;
   final String androidUrl;
   final String linkUrl;
+
+  /// Source repository, shown as a GitHub / GitLab chip next to [linkUrl].
+  final String repoUrl;
   final List<String> bullets;
 
   /// Technologies used on the project, rendered as chips on the public page
@@ -211,6 +219,7 @@ class ProjectItem extends Equatable {
     String? iosUrl,
     String? androidUrl,
     String? linkUrl,
+    String? repoUrl,
     List<String>? bullets,
     List<String>? stack,
     bool? visible,
@@ -222,6 +231,7 @@ class ProjectItem extends Equatable {
       iosUrl: iosUrl ?? this.iosUrl,
       androidUrl: androidUrl ?? this.androidUrl,
       linkUrl: linkUrl ?? this.linkUrl,
+      repoUrl: repoUrl ?? this.repoUrl,
       bullets: bullets ?? this.bullets,
       stack: stack ?? this.stack,
       visible: visible ?? this.visible,
@@ -235,6 +245,7 @@ class ProjectItem extends Equatable {
         'iosUrl': iosUrl,
         'androidUrl': androidUrl,
         'linkUrl': linkUrl,
+        'repoUrl': repoUrl,
         'bullets': bullets,
         'stack': stack,
         'visible': visible,
@@ -247,6 +258,7 @@ class ProjectItem extends Equatable {
         iosUrl: json['iosUrl'] as String? ?? '',
         androidUrl: json['androidUrl'] as String? ?? '',
         linkUrl: json['linkUrl'] as String? ?? '',
+        repoUrl: json['repoUrl'] as String? ?? '',
         bullets: _stringList(json['bullets']),
         stack: _stringList(json['stack']),
         visible: json['visible'] as bool? ?? true,
@@ -260,6 +272,7 @@ class ProjectItem extends Equatable {
         iosUrl,
         androidUrl,
         linkUrl,
+        repoUrl,
         bullets,
         stack,
         visible,
@@ -404,72 +417,66 @@ class PublicationItem extends Equatable {
   List<Object?> get props => [title, kind, description, link, visible];
 }
 
-class AuthSettings extends Equatable {
-  const AuthSettings({this.passwordHash = ''});
-
-  final String passwordHash;
-
-  AuthSettings copyWith({String? passwordHash}) {
-    return AuthSettings(passwordHash: passwordHash ?? this.passwordHash);
-  }
-
-  Map<String, dynamic> toJson() => {'passwordHash': passwordHash};
-
-  factory AuthSettings.fromJson(Map<String, dynamic> json) =>
-      AuthSettings(passwordHash: json['passwordHash'] as String? ?? '');
-
-  @override
-  List<Object?> get props => [passwordHash];
-}
-
 class CvData extends Equatable {
   const CvData({
     this.personal = const PersonalInfo(),
     this.summary = '',
     this.quote = '',
+    this.expertise = const [],
     this.experience = const [],
     this.skills = const [],
     this.projects = const [],
     this.education = const [],
     this.languages = const [],
     this.publications = const [],
-    this.auth = const AuthSettings(),
+    this.siteCopy = SiteCopy.defaults,
   });
 
   final PersonalInfo personal;
   final String summary;
   final String quote;
+
+  /// Short "core expertise" headline phrases (e.g. `Offline-First & Data
+  /// Synchronization`). Shown as a ticker strip under the hero and as a
+  /// one-line section in the DOCX, mirroring the CORE EXPERTISE block in the
+  /// canonical résumé. Optional in JSON for older exports.
+  final List<String> expertise;
   final List<ExperienceItem> experience;
   final List<SkillGroup> skills;
   final List<ProjectItem> projects;
   final List<EducationItem> education;
   final List<LanguageItem> languages;
   final List<PublicationItem> publications;
-  final AuthSettings auth;
+
+  /// Public-page wording (headings, hero buttons, banner, footer). Not part
+  /// of the résumé itself, so the DOCX export ignores it.
+  final SiteCopy siteCopy;
 
   CvData copyWith({
     PersonalInfo? personal,
     String? summary,
     String? quote,
+    List<String>? expertise,
     List<ExperienceItem>? experience,
     List<SkillGroup>? skills,
     List<ProjectItem>? projects,
     List<EducationItem>? education,
     List<LanguageItem>? languages,
     List<PublicationItem>? publications,
-    AuthSettings? auth,
+    SiteCopy? siteCopy,
   }) {
     return CvData(
       personal: personal ?? this.personal,
       summary: summary ?? this.summary,
       quote: quote ?? this.quote,
+      expertise: expertise ?? this.expertise,
       experience: experience ?? this.experience,
       skills: skills ?? this.skills,
       projects: projects ?? this.projects,
       education: education ?? this.education,
       languages: languages ?? this.languages,
       publications: publications ?? this.publications,
-      auth: auth ?? this.auth,
+      siteCopy: siteCopy ?? this.siteCopy,
     );
   }
 
@@ -477,13 +484,14 @@ class CvData extends Equatable {
         'personal': personal.toJson(),
         'summary': summary,
         'quote': quote,
+        'expertise': expertise,
         'experience': experience.map((e) => e.toJson()).toList(),
         'skills': skills.map((e) => e.toJson()).toList(),
         'projects': projects.map((e) => e.toJson()).toList(),
         'education': education.map((e) => e.toJson()).toList(),
         'languages': languages.map((e) => e.toJson()).toList(),
         'publications': publications.map((e) => e.toJson()).toList(),
-        'auth': auth.toJson(),
+        'siteCopy': siteCopy.toJson(),
       };
 
   factory CvData.fromJson(Map<String, dynamic> json) => CvData(
@@ -492,15 +500,14 @@ class CvData extends Equatable {
             : const PersonalInfo(),
         summary: json['summary'] as String? ?? '',
         quote: json['quote'] as String? ?? '',
+        expertise: _stringList(json['expertise']),
         experience: _list(json['experience'], ExperienceItem.fromJson),
         skills: _list(json['skills'], SkillGroup.fromJson),
         projects: _list(json['projects'], ProjectItem.fromJson),
         education: _list(json['education'], EducationItem.fromJson),
         languages: _list(json['languages'], LanguageItem.fromJson),
         publications: _list(json['publications'], PublicationItem.fromJson),
-        auth: json['auth'] is Map<String, dynamic>
-            ? AuthSettings.fromJson(json['auth'] as Map<String, dynamic>)
-            : const AuthSettings(),
+        siteCopy: SiteCopy.fromJson(json['siteCopy']),
       );
 
   @override
@@ -508,13 +515,14 @@ class CvData extends Equatable {
         personal,
         summary,
         quote,
+        expertise,
         experience,
         skills,
         projects,
         education,
         languages,
         publications,
-        auth,
+        siteCopy,
       ];
 }
 

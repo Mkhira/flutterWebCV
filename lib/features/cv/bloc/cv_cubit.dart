@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/cv_default_data.dart';
-import '../data/cv_local_repository.dart';
+import '../data/cv_repository.dart';
 import '../domain/cv_data.dart';
 
 /// Holds the entire [CvData] in memory and writes through to disk on every
@@ -10,7 +11,14 @@ import '../domain/cv_data.dart';
 class CvCubit extends Cubit<CvData> {
   CvCubit(this._repo) : super(_repo.load());
 
-  final CvLocalRepository _repo;
+  final CvRepository _repo;
+
+  /// Publishing state (synced / saving / error) for the dashboard badge.
+  ValueListenable<CvSyncState> get syncState => _repo.syncState;
+
+  /// Push any debounced remote write out now (called when leaving the
+  /// dashboard so the last keystroke is never lost).
+  Future<void> flush() => _repo.flush();
 
   // ---------------------------------------------------------------------------
   // Top-level fields
@@ -28,8 +36,19 @@ class CvCubit extends Cubit<CvData> {
     _emit(state.copyWith(quote: quote));
   }
 
-  void updatePasswordHash(String hash) {
-    _emit(state.copyWith(auth: state.auth.copyWith(passwordHash: hash)));
+  /// Replaces the core-expertise headline list. Blank entries are dropped and
+  /// whitespace trimmed so a trailing newline in the editor never renders an
+  /// empty ticker item.
+  void updateExpertise(List<String> expertise) {
+    final cleaned = expertise
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
+    _emit(state.copyWith(expertise: cleaned));
+  }
+
+  void updateSiteCopy(SiteCopy copy) {
+    _emit(state.copyWith(siteCopy: copy));
   }
 
   // ---------------------------------------------------------------------------

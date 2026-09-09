@@ -23,6 +23,8 @@ class DashboardSidebar extends StatelessWidget {
         return Icons.person_outline;
       case DashboardSection.summary:
         return Icons.description_outlined;
+      case DashboardSection.siteCopy:
+        return Icons.text_fields_outlined;
       case DashboardSection.experience:
         return Icons.work_outline;
       case DashboardSection.skills:

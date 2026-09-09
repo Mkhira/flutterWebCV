@@ -51,13 +51,7 @@ class SkillsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeader(
-              number: '03',
-              label: 'Stack',
-              title: 'My ',
-              italicWord: 'arsenal',
-              trailing: '.',
-            ),
+            SectionHeader.fromCopy(number: '03', copy: cv.siteCopy.skills),
             const SizedBox(height: 48),
             LayoutBuilder(
               builder: (context, c) {

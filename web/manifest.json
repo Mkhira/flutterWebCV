@@ -1,10 +1,10 @@
 {
-    "name": "Mohamed Khaled Khira \u2014 Senior Flutter Developer",
+    "name": "Mohamed Khaled Khira \u2014 Senior Flutter Engineer",
     "short_name": "MK \u00b7 CV",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0e2233",
-    "theme_color": "#0e2233",
+    "background_color": "#f9f7f7",
+    "theme_color": "#f9f7f7",
     "description": "Senior Flutter & cross-platform mobile engineer. Flutter, React Native, .NET MAUI.",
     "orientation": "any",
     "prefer_related_applications": false,

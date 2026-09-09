@@ -7,7 +7,7 @@ import '../../../../../core/widgets/responsive_container.dart';
 import '../../../../../core/widgets/section_header.dart';
 import '../../../domain/cv_data.dart';
 
-/// Renders the "Publications & Talks" section from the CV PDF. Mirrors the
+/// Renders the "Publications & Talks" section of the CV. Mirrors the
 /// `ArchiveSection` card style so it lives consistently in the public view.
 class PublicationsSection extends StatelessWidget {
   const PublicationsSection({super.key, required this.cv, this.anchorKey});
@@ -28,12 +28,9 @@ class PublicationsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeader(
+            SectionHeader.fromCopy(
               number: '06',
-              label: 'Publications',
-              title: 'Words & ',
-              italicWord: 'talks',
-              trailing: '.',
+              copy: cv.siteCopy.publications,
             ),
             const SizedBox(height: 64),
             for (final p in items) _PublicationCard(item: p),

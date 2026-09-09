@@ -26,12 +26,14 @@ class PublicNav extends StatelessWidget {
   final SectionAnchors anchors;
   final VoidCallback onDownloadDocx;
 
+  /// Nav links reuse each section's dashboard-editable label; a blanked
+  /// label drops the link.
   List<_NavEntry> get _entries => [
-        _NavEntry('About', anchors.about),
-        _NavEntry('Work', anchors.work),
-        _NavEntry('Stack', anchors.stack),
-        _NavEntry('Projects', anchors.projects),
-      ];
+        _NavEntry(cv.siteCopy.about.label, anchors.about),
+        _NavEntry(cv.siteCopy.experience.label, anchors.work),
+        _NavEntry(cv.siteCopy.skills.label, anchors.stack),
+        _NavEntry(cv.siteCopy.projects.label, anchors.projects),
+      ].where((e) => e.label.trim().isNotEmpty).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -63,8 +65,10 @@ class PublicNav extends StatelessWidget {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Tablets drop the third (stack) link to keep the
+                        // row from crowding the theme + download buttons.
                         for (final e in _entries)
-                          if (!isCompact || e.label != 'Stack')
+                          if (!isCompact || e.key != anchors.stack)
                             _NavLink(
                               label: e.label,
                               active: active == e.key,
@@ -78,10 +82,18 @@ class PublicNav extends StatelessWidget {
               ],
               _ThemeToggle(),
               const SizedBox(width: 12),
-              _DocxButton(onPressed: onDownloadDocx, compact: isMobile),
+              _DocxButton(
+                onPressed: onDownloadDocx,
+                compact: isMobile,
+                label: cv.siteCopy.navDownloadLabel,
+              ),
               if (isMobile) ...[
                 const SizedBox(width: 8),
-                _MenuButton(entries: _entries, anchors: anchors),
+                _MenuButton(
+                  entries: _entries,
+                  anchors: anchors,
+                  heading: cv.siteCopy.navMenuLabel,
+                ),
               ],
             ],
           ),
@@ -255,9 +267,14 @@ class _ThemeToggle extends StatelessWidget {
 }
 
 class _DocxButton extends StatelessWidget {
-  const _DocxButton({required this.onPressed, this.compact = false});
+  const _DocxButton({
+    required this.onPressed,
+    this.compact = false,
+    this.label = 'DOCX',
+  });
   final VoidCallback onPressed;
   final bool compact;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -283,9 +300,12 @@ class _DocxButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.arrow_downward, size: 14),
-              if (!compact) ...[
+              if (!compact && label.trim().isNotEmpty) ...[
                 const SizedBox(width: 6),
-                Text('DOCX', style: CvText.mono(context, color: onAccent)),
+                Text(
+                  label.toUpperCase(),
+                  style: CvText.mono(context, color: onAccent),
+                ),
               ],
             ],
           ),
@@ -297,9 +317,14 @@ class _DocxButton extends StatelessWidget {
 
 /// Phone-only hamburger that opens the section links in a bottom sheet.
 class _MenuButton extends StatelessWidget {
-  const _MenuButton({required this.entries, required this.anchors});
+  const _MenuButton({
+    required this.entries,
+    required this.anchors,
+    required this.heading,
+  });
   final List<_NavEntry> entries;
   final SectionAnchors anchors;
+  final String heading;
 
   Future<void> _open(BuildContext context) async {
     final palette = context.palette;
@@ -327,10 +352,11 @@ class _MenuButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(CvRadii.pill),
                   ),
                 ),
-                Text(
-                  'NAVIGATE',
-                  style: CvText.mono(sheet, color: palette.inkFaint),
-                ),
+                if (heading.trim().isNotEmpty)
+                  Text(
+                    heading,
+                    style: CvText.mono(sheet, color: palette.inkFaint),
+                  ),
                 const SizedBox(height: 8),
                 for (final e in entries)
                   ListTile(

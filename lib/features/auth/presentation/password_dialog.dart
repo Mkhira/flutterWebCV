@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/design_tokens.dart';
+import '../../../app/site_config.dart';
 import '../../../app/theme.dart';
 import '../bloc/auth_cubit.dart';
 
-/// Modal mirroring HTML `#login-modal` (line 1845). Returns `true` if the
-/// user successfully unlocked.
+/// Sign-in modal for the editor. Returns `true` if the user unlocked.
 Future<bool> showPasswordDialog(BuildContext context) async {
   final unlocked = await showDialog<bool>(
     context: context,
@@ -25,8 +25,13 @@ class _PasswordDialog extends StatefulWidget {
 }
 
 class _PasswordDialogState extends State<_PasswordDialog> {
-  final _controller = TextEditingController();
+  static const emailFieldKey = Key('login-email');
+  static const passwordFieldKey = Key('login-password');
+
+  final _email = TextEditingController(text: SiteConfig.ownerEmail);
+  final _password = TextEditingController();
   String? _localError;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -40,22 +45,38 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    final ok = context.read<AuthCubit>().tryUnlock(_controller.text);
+  Future<void> _submit() async {
+    if (_busy) return;
+    final auth = context.read<AuthCubit>();
+    setState(() {
+      _busy = true;
+      _localError = null;
+    });
+    final ok = await auth.tryUnlock(
+      email: _email.text,
+      password: _password.text,
+    );
+    if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
       return;
     }
-    setState(() => _localError = 'Wrong password');
+    setState(() {
+      _busy = false;
+      _localError = auth.state.error ?? 'Wrong password';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final auth = context.read<AuthCubit>();
+    final hint = auth.bootstrapHint;
     return AlertDialog(
       backgroundColor: palette.bg2,
       shape: RoundedRectangleBorder(
@@ -80,23 +101,40 @@ class _PasswordDialogState extends State<_PasswordDialog> {
           Text.rich(
             TextSpan(children: [
               TextSpan(
-                text: 'Enter your password to edit. Default: ',
+                text: auth.requiresEmail
+                    ? 'Sign in with the owner account to edit.'
+                    : 'Enter your password to edit. ',
                 style: CvText.sans(context, size: 14, color: palette.inkDim),
               ),
-              TextSpan(
-                text: 'admin123',
-                style: CvText.mono(context, color: palette.accent),
-              ),
+              if (hint != null)
+                TextSpan(
+                  text: hint,
+                  style: CvText.mono(context, color: palette.accent),
+                ),
             ]),
           ),
           const SizedBox(height: 18),
+          if (auth.requiresEmail) ...[
+            TextField(
+              key: emailFieldKey,
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(hintText: 'Email'),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
-            controller: _controller,
+            key: passwordFieldKey,
+            controller: _password,
             obscureText: true,
             autofocus: true,
+            autofillHints: const [AutofillHints.password],
             decoration: const InputDecoration(hintText: 'Password'),
             onSubmitted: (_) => _submit(),
-            inputFormatters: [LengthLimitingTextInputFormatter(64)],
+            inputFormatters: [LengthLimitingTextInputFormatter(128)],
           ),
           if (_localError != null) ...[
             const SizedBox(height: 12),
@@ -115,7 +153,16 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             style: CvText.mono(context, color: palette.inkDim),
           ),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Enter')),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Enter'),
+        ),
       ],
     );
   }

@@ -50,14 +50,20 @@ void main() {
       final xml = utf8.decode(doc.content as List<int>);
 
       expect(xml, contains('MOHAMED KHALED KHIRA'));
-      expect(xml, contains('Senior Flutter Developer'));
+      expect(xml, contains('Senior Flutter Engineer'));
+      // Core expertise rides as a single dot-separated line under its own
+      // heading, mirroring the canonical résumé.
+      expect(xml, contains('CORE EXPERTISE'));
+      expect(xml, contains('Flutter &amp; Dart  ·  Clean Architecture'));
       // Bullet text round-trips (small XML-safe excerpt).
       expect(xml, contains('mk_smart_search'));
+      // Names containing "&" are XML-escaped in the document part.
+      String esc(String v) => v.replaceAll('&', '&amp;');
       for (final exp in defaultCvData.experience) {
-        expect(xml, contains(exp.role));
+        expect(xml, contains(esc(exp.role)));
       }
       for (final proj in defaultCvData.projects) {
-        expect(xml, contains(proj.name));
+        expect(xml, contains(esc(proj.name)));
         if (proj.stack.isNotEmpty) {
           expect(xml, contains('Stack: '));
           expect(xml, contains(proj.stack.first));

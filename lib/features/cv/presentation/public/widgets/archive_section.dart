@@ -26,23 +26,20 @@ class ArchiveSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeader(
+            SectionHeader.fromCopy(
               number: '05',
-              label: 'Background',
-              title: 'Training & ',
-              italicWord: 'languages',
-              trailing: '.',
+              copy: cv.siteCopy.background,
             ),
             const SizedBox(height: 64),
             LayoutBuilder(
               builder: (context, c) {
                 final stack = c.maxWidth < 760;
                 final eduCol = _ArchiveColumn(
-                  title: 'Education',
+                  title: cv.siteCopy.educationLabel,
                   children: [for (final e in education) _EducationRow(item: e)],
                 );
                 final langCol = _ArchiveColumn(
-                  title: 'Languages',
+                  title: cv.siteCopy.languagesLabel,
                   children: [for (final l in languages) _LanguageRow(item: l)],
                 );
                 if (stack) {

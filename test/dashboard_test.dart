@@ -1,6 +1,8 @@
 import 'package:cvwebcreator/app/app.dart';
 import 'package:cvwebcreator/features/cv/bloc/cv_cubit.dart';
+import 'package:cvwebcreator/features/cv/data/cv_default_data.dart';
 import 'package:cvwebcreator/features/cv/data/cv_local_repository.dart';
+import 'package:cvwebcreator/features/cv/domain/cv_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +52,36 @@ void main() {
     }
   });
 
+  testWidgets('Site copy tab edits the hero eyebrow and section headings',
+      (tester) async {
+    await bootAndNavigateToDashboard(tester);
+
+    await tester.tap(find.text('Site copy').first);
+    await tester.pumpAndSettle();
+
+    final eyebrow = find.widgetWithText(TextField, 'Available · {year}');
+    expect(eyebrow, findsOneWidget);
+    await tester.enterText(eyebrow, 'Open to offers · {year}');
+    await tester.pump();
+
+    final context = tester.element(find.byType(Scaffold).first);
+    final cubit = context.read<CvCubit>();
+    expect(cubit.state.siteCopy.heroEyebrow, 'Open to offers · {year}');
+
+    // Section heading field further down the page.
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextField, 'arsenal'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'arsenal'), 'toolbox');
+    await tester.pump();
+    expect(cubit.state.siteCopy.skills.italicWord, 'toolbox');
+    // Everything else is untouched.
+    expect(cubit.state.siteCopy.skills.title, 'My ');
+    expect(cubit.state.siteCopy.projects, SiteCopy.defaults.projects);
+  });
+
   testWidgets('Editing the full name updates the underlying CvCubit',
       (tester) async {
     await bootAndNavigateToDashboard(tester);
@@ -82,7 +114,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
     await tester.pumpAndSettle();
 
-    expect(cubit.state.summary.startsWith('Senior Flutter Developer'), isTrue);
+    expect(cubit.state.summary, defaultCvData.summary);
   });
 
   test('CvCubit persists edits to SharedPreferences', () async {

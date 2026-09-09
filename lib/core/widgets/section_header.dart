@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/design_tokens.dart';
 import '../../app/theme.dart';
+import '../../features/cv/domain/site_copy.dart';
 
 /// Shared section header mirroring `.section-header` (HTML 554-595):
 /// 200 px left rail with a **block** mark (big sans accent number on top,
@@ -31,6 +32,28 @@ class SectionHeader extends StatelessWidget {
 
   /// Optional sans-style trailing fragment, e.g. `.`.
   final String? trailing;
+
+  /// Builds the header from dashboard-editable [SectionCopy]. An empty
+  /// trailing fragment is treated as absent, and a space is inserted between
+  /// the title and the accent word when the editor left it out, so
+  /// "Selected" + "works" never renders as "Selectedworks".
+  SectionHeader.fromCopy({
+    Key? key,
+    required String number,
+    required SectionCopy copy,
+  }) : this(
+          key: key,
+          number: number,
+          label: copy.label,
+          title: _spaced(copy.title, copy.italicWord),
+          italicWord: copy.italicWord,
+          trailing: copy.trailing.isEmpty ? null : copy.trailing,
+        );
+
+  static String _spaced(String title, String next) {
+    if (title.isEmpty || next.isEmpty) return title;
+    return title.endsWith(' ') ? title : '$title ';
+  }
 
   @override
   Widget build(BuildContext context) {

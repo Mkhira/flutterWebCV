@@ -6,7 +6,8 @@ import 'package:archive/archive.dart';
 import '../domain/cv_data.dart';
 
 /// Builds a Microsoft Word (.docx) résumé from [cv], visually mirroring
-/// `docs/Mohamed_Khaled_CV.pdf`: centered name + role + contact rows, dark-blue
+/// `docs/Mohamed_Khaled_Khira_CV_Senior_Flutter_Engineer.docx`: centered name +
+/// role + contact rows, dark-blue
 /// section headings on a thin horizontal rule, single column, paragraph-style
 /// bullets, hyperlinks for portfolio / pub.dev / mail / phone.
 ///
@@ -74,6 +75,14 @@ class CvDocxService {
     if (cv.summary.trim().isNotEmpty) {
       _writeSectionTitle(buf, 'Professional Summary');
       _writeBodyPara(buf, cv.summary);
+      _writeSpacer(buf);
+    }
+
+    final expertise =
+        cv.expertise.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (expertise.isNotEmpty) {
+      _writeSectionTitle(buf, 'Core Expertise');
+      _writeBodyPara(buf, expertise.join('  ·  '));
       _writeSpacer(buf);
     }
 
@@ -333,6 +342,7 @@ class CvDocxService {
 
     final stores = <(String, String)>[
       if (item.linkUrl.isNotEmpty) (_linkLabel(item.linkUrl), item.linkUrl),
+      if (item.repoUrl.isNotEmpty) (_linkLabel(item.repoUrl), item.repoUrl),
       if (item.iosUrl.isNotEmpty) ('iOS', item.iosUrl),
       if (item.androidUrl.isNotEmpty) ('Android', item.androidUrl),
     ];

@@ -68,6 +68,7 @@ class _ProjectCardState extends State<_ProjectCard> {
   final _role = TextEditingController();
   final _tagline = TextEditingController();
   final _link = TextEditingController();
+  final _repo = TextEditingController();
   final _ios = TextEditingController();
   final _android = TextEditingController();
   final _bullets = TextEditingController();
@@ -94,6 +95,7 @@ class _ProjectCardState extends State<_ProjectCard> {
     set(_role, widget.item.role);
     set(_tagline, widget.item.tagline);
     set(_link, widget.item.linkUrl);
+    set(_repo, widget.item.repoUrl);
     set(_ios, widget.item.iosUrl);
     set(_android, widget.item.androidUrl);
     final joined = widget.item.bullets.join('\n');
@@ -104,7 +106,7 @@ class _ProjectCardState extends State<_ProjectCard> {
 
   @override
   void dispose() {
-    for (final c in [_name, _role, _tagline, _link, _ios, _android, _bullets, _stack]) {
+    for (final c in [_name, _role, _tagline, _link, _repo, _ios, _android, _bullets, _stack]) {
       c.dispose();
     }
     super.dispose();
@@ -145,7 +147,8 @@ class _ProjectCardState extends State<_ProjectCard> {
                 SizedBox(width: half, child: LabeledField(label: 'Name', controller: _name, onChanged: (v) => _update(widget.item.copyWith(name: v)))),
                 SizedBox(width: half, child: LabeledField(label: 'Role / subtitle', controller: _role, onChanged: (v) => _update(widget.item.copyWith(role: v)))),
                 SizedBox(width: half, child: LabeledField(label: 'Tagline', controller: _tagline, onChanged: (v) => _update(widget.item.copyWith(tagline: v)))),
-                SizedBox(width: half, child: LabeledField(label: 'Web / repo URL', controller: _link, onChanged: (v) => _update(widget.item.copyWith(linkUrl: v)))),
+                SizedBox(width: half, child: LabeledField(label: 'Web URL (pub.dev, site)', controller: _link, onChanged: (v) => _update(widget.item.copyWith(linkUrl: v)))),
+                SizedBox(width: half, child: LabeledField(label: 'Repo URL (GitHub)', controller: _repo, onChanged: (v) => _update(widget.item.copyWith(repoUrl: v)))),
                 SizedBox(width: half, child: LabeledField(label: 'iOS URL', controller: _ios, onChanged: (v) => _update(widget.item.copyWith(iosUrl: v)))),
                 SizedBox(width: half, child: LabeledField(label: 'Android URL', controller: _android, onChanged: (v) => _update(widget.item.copyWith(androidUrl: v)))),
               ],

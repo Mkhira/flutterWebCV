@@ -1,7 +1,9 @@
-/// The eight editor tabs from `<aside class="dash-sidebar">` (HTML 1735).
+/// The editor tabs from `<aside class="dash-sidebar">` (HTML 1735), plus
+/// "Site copy" for the public page's wording (headings, buttons, banner).
 enum DashboardSection {
   personal('Personal'),
   summary('Profile'),
+  siteCopy('Site copy'),
   experience('Experience'),
   skills('Stack'),
   projects('Projects'),

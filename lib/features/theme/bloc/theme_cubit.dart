@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Persists the user's theme choice using the same storage key the HTML
 /// version uses (`cv_theme` with values `"dark"` | `"light"`), so an existing
 /// browser visitor keeps their preference when migrating to the Flutter app.
+///
+/// First-time visitors land on the light theme; dark is an explicit opt-in
+/// via the nav toggle and is remembered across sessions.
 class ThemeCubit extends Cubit<ThemeMode> {
   ThemeCubit(this._prefs) : super(_readInitial(_prefs));
 
@@ -14,8 +17,8 @@ class ThemeCubit extends Cubit<ThemeMode> {
 
   static ThemeMode _readInitial(SharedPreferences prefs) {
     final raw = prefs.getString(_storageKey);
-    if (raw == 'light') return ThemeMode.light;
-    return ThemeMode.dark;
+    if (raw == 'dark') return ThemeMode.dark;
+    return ThemeMode.light;
   }
 
   /// Flip between dark and light (we never expose `system` mode — the HTML

@@ -35,13 +35,7 @@ class ProjectsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeader(
-              number: '04',
-              label: 'Projects',
-              title: 'Selected ',
-              italicWord: 'works',
-              trailing: '.',
-            ),
+            SectionHeader.fromCopy(number: '04', copy: cv.siteCopy.projects),
             const SizedBox(height: 48),
             LayoutBuilder(
               builder: (context, c) {
@@ -61,6 +55,7 @@ class ProjectsSection extends StatelessWidget {
                             item: visible[i],
                             index: i,
                             featured: i == 0,
+                            copy: cv.siteCopy,
                           ),
                         ),
                       ),
@@ -80,11 +75,13 @@ class _ProjectCard extends StatelessWidget {
     required this.item,
     required this.index,
     required this.featured,
+    required this.copy,
   });
 
   final ProjectItem item;
   final int index;
   final bool featured;
+  final SiteCopy copy;
 
   @override
   Widget build(BuildContext context) {
@@ -96,9 +93,14 @@ class _ProjectCard extends StatelessWidget {
         : (width * 0.024).clamp(26.0, 34.0).toDouble();
 
     final links = <(IconData, String, String)>[
-      if (item.iosUrl.isNotEmpty) (Icons.phone_iphone, 'iOS', item.iosUrl),
-      if (item.androidUrl.isNotEmpty) (Icons.android, 'Android', item.androidUrl),
-      if (item.linkUrl.isNotEmpty) (Icons.link, _linkLabel(item.linkUrl), item.linkUrl),
+      if (item.iosUrl.isNotEmpty)
+        (Icons.phone_iphone, copy.projectIosLabel, item.iosUrl),
+      if (item.androidUrl.isNotEmpty)
+        (Icons.android, copy.projectAndroidLabel, item.androidUrl),
+      if (item.linkUrl.isNotEmpty)
+        (Icons.link, _linkLabel(item.linkUrl, copy.projectLinkLabel), item.linkUrl),
+      if (item.repoUrl.isNotEmpty)
+        (Icons.code_rounded, _linkLabel(item.repoUrl, copy.projectLinkLabel), item.repoUrl),
     ];
 
     return GlassCard(
@@ -199,12 +201,12 @@ class _ProjectCard extends StatelessWidget {
     );
   }
 
-  static String _linkLabel(String url) {
+  static String _linkLabel(String url, String fallback) {
     final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
     if (host.contains('pub.dev')) return 'pub.dev';
     if (host.contains('github.com')) return 'GitHub';
     if (host.contains('gitlab.com')) return 'GitLab';
-    return 'Link';
+    return fallback;
   }
 }
 

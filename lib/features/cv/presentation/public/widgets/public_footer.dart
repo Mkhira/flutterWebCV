@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
 import '../../../domain/cv_data.dart';
+import '../../../domain/cv_insights.dart';
 
 /// `<footer class="footer">` (HTML 1724). © · location · back-to-top.
 class PublicFooter extends StatelessWidget {
@@ -16,9 +17,19 @@ class PublicFooter extends StatelessWidget {
     final palette = context.palette;
     final isMobile = MediaQuery.sizeOf(context).width < Breakpoints.mobile;
     final year = DateTime.now().year;
+    String resolve(String text) => resolveCopyTokens(
+          text,
+          years: cv.yearsOfExperience,
+          year: year,
+          name: cv.personal.fullName,
+        ).trim();
+    final copyright = resolve(cv.siteCopy.footerCopyright);
+    final note = resolve(cv.siteCopy.footerNote);
+    final topLabel = cv.siteCopy.footerTopLabel.trim();
     final entries = [
-      '© $year ${cv.personal.fullName}',
+      if (copyright.isNotEmpty) copyright,
       if (cv.personal.location.isNotEmpty) cv.personal.location,
+      if (note.isNotEmpty) note,
     ];
 
     return Container(
@@ -37,7 +48,7 @@ class PublicFooter extends StatelessWidget {
         children: [
           for (final e in entries)
             Text(e, style: CvText.mono(context, color: palette.inkFaint)),
-          if (onBackToTop != null)
+          if (onBackToTop != null && topLabel.isNotEmpty)
             TextButton.icon(
               onPressed: onBackToTop,
               style: TextButton.styleFrom(
@@ -45,7 +56,7 @@ class PublicFooter extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
               icon: const Icon(Icons.arrow_upward_rounded, size: 14),
-              label: Text('TOP', style: CvText.mono(context, color: palette.inkDim)),
+              label: Text(topLabel, style: CvText.mono(context, color: palette.inkDim)),
             ),
         ],
       ),

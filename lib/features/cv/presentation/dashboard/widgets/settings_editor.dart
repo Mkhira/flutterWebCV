@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
@@ -78,6 +79,17 @@ class SettingsEditor extends StatelessWidget {
     }
   }
 
+  Future<void> _onSignOut(BuildContext context) async {
+    final cv = context.read<CvCubit>();
+    final auth = context.read<AuthCubit>();
+    final router = GoRouter.of(context);
+    // Make sure the last debounced edit reaches the cloud before the
+    // session that authorises it ends.
+    await cv.flush();
+    await auth.lock();
+    router.go('/');
+  }
+
   Future<void> _onReset(BuildContext context) async {
     final ok = await showConfirmDialog(
       context,
@@ -99,12 +111,22 @@ class SettingsEditor extends StatelessWidget {
         const EditorHeader(
           prefix: '',
           accentWord: 'Settings',
-          subtitle: 'Password & data control.',
+          subtitle: 'Account & data control.',
         ),
         const SizedBox(height: 24),
         _Section(
           title: 'Change password',
           body: const _PasswordChangeForm(),
+        ),
+        const SizedBox(height: 24),
+        _Section(
+          title: 'Session',
+          body: OutlinedButton.icon(
+            key: const Key('sign-out'),
+            onPressed: () => _onSignOut(context),
+            icon: const Icon(Icons.logout, size: 14),
+            label: const Text('Sign out'),
+          ),
         ),
         const SizedBox(height: 24),
         _Section(
@@ -184,13 +206,19 @@ class _PasswordChangeFormState extends State<_PasswordChangeForm> {
     super.dispose();
   }
 
-  void _submit() {
-    final result = context.read<AuthCubit>().changePassword(
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await context.read<AuthCubit>().changePassword(
           current: _current.text,
           next: _next.text,
           confirm: _confirm.text,
         );
-    final messenger = ScaffoldMessenger.of(context);
+    if (!mounted) return;
+    setState(() => _busy = false);
     if (result == null) {
       _current.clear();
       _next.clear();
@@ -230,7 +258,7 @@ class _PasswordChangeFormState extends State<_PasswordChangeForm> {
         ),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: _submit,
+          onPressed: _busy ? null : _submit,
           child: const Text('Update password'),
         ),
       ],

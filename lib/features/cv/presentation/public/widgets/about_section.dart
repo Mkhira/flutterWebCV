@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/design_tokens.dart';
 import '../../../../../app/theme.dart';
+import '../../../../../core/widgets/accent_markup.dart';
 import '../../../../../core/widgets/responsive_container.dart';
 import '../../../../../core/widgets/section_header.dart';
 import '../../../domain/cv_data.dart';
@@ -28,21 +29,22 @@ class AboutSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SectionHeader(
-              number: '01',
-              label: 'About',
-              title: 'A craftsman of ',
-              italicWord: 'mobile experiences',
-              trailing: '.',
-            ),
+            SectionHeader.fromCopy(number: '01', copy: cv.siteCopy.about),
             const SizedBox(height: 64),
             if (cv.quote.isNotEmpty) ...[
               _AboutQuote(quote: cv.quote),
               const SizedBox(height: 64),
             ],
             _AboutEssay(text: cv.summary),
-            const SizedBox(height: 64),
-            _AboutStatement(years: cv.yearsOfExperience),
+            if (cv.siteCopy.aboutStatement.trim().isNotEmpty) ...[
+              const SizedBox(height: 64),
+              _AboutStatement(
+                markup: resolveCopyTokens(
+                  cv.siteCopy.aboutStatement,
+                  years: cv.yearsOfExperience,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -50,12 +52,14 @@ class AboutSection extends StatelessWidget {
   }
 }
 
-/// Credibility statement: one sentence, three italic-serif accent numerals.
+/// Credibility statement: one sentence with italic-serif accent numerals.
 /// Replaces the previous 3-up identical-card grid. Reads as a continuation of
-/// the essay, not as a stat block.
+/// the essay, not as a stat block. The wording is dashboard-editable
+/// (`SiteCopy.aboutStatement`): `*starred*` runs render in the accent face
+/// and `{years}` resolves to the computed years of experience.
 class _AboutStatement extends StatelessWidget {
-  const _AboutStatement({required this.years});
-  final int years;
+  const _AboutStatement({required this.markup});
+  final String markup;
 
   @override
   Widget build(BuildContext context) {
@@ -81,16 +85,7 @@ class _AboutStatement extends StatelessWidget {
       // Match the essay's ~60ch ceiling so the statement reads as the same block.
       constraints: const BoxConstraints(maxWidth: 60 * 9.0),
       child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: years.toString().padLeft(2, '0'), style: italic),
-          TextSpan(text: ' years shipping mobile apps, work used by ', style: sans),
-          TextSpan(text: '100K+', style: italic),
-          TextSpan(
-              text: ' users across iOS and Android, ',
-              style: sans),
-          TextSpan(text: '200+', style: italic),
-          TextSpan(text: ' production bugs eliminated.', style: sans),
-        ]),
+        accentMarkupSpan(markup, plain: sans, accent: italic),
       ),
     );
   }
